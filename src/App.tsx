@@ -8,6 +8,7 @@ import { LogInScreen } from "./screens/auth/LogInScreen";
 import { SignUpScreen } from "./screens/auth/SignUpScreen";
 import { PlaceholderScreen } from "./screens/placeholders/PlaceholderScreen";
 
+const InterviewPrepScreen = lazy(() => import("./screens/interview/InterviewPrepScreen").then((m) => ({ default: m.InterviewPrepScreen })));
 const ProfileScreen = lazy(() => import("./screens/profile/ProfileScreen").then((m) => ({ default: m.ProfileScreen })));
 const ImportCvScreen = lazy(() => import("./screens/profile/ImportCvScreen").then((m) => ({ default: m.ImportCvScreen })));
 const DashboardScreen = lazy(() => import("./screens/dashboard/DashboardScreen").then((m) => ({ default: m.DashboardScreen })));
@@ -113,10 +114,7 @@ export default function App() {
           path="/interview-prep"
           element={
             <AuthedScreen>
-              <PlaceholderScreen
-                title="Interview Preparation"
-                note="Interview prep notes and mock interview practice will live here."
-              />
+              <InterviewPrepScreen />
             </AuthedScreen>
           }
         />
