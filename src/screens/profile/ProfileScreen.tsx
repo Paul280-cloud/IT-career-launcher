@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
 import {
   type Certification,
@@ -146,6 +147,9 @@ export function ProfileScreen() {
           This is your master record — the single source of truth every tailored CV is built from.
           Nothing here is invented for you; what you don't enter, we don't claim.
         </p>
+        <Link to="/profile/import" className="mt-2 inline-block text-sm font-medium text-primary hover:underline">
+          Import from an existing CV (PDF or Word)
+        </Link>
       </div>
 
       <form onSubmit={handleProfileSubmit} className="rounded-lg border border-line bg-card p-5">

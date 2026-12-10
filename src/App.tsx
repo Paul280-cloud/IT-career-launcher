@@ -6,6 +6,7 @@ import { WelcomeScreen } from "./screens/welcome/WelcomeScreen";
 import { LogInScreen } from "./screens/auth/LogInScreen";
 import { SignUpScreen } from "./screens/auth/SignUpScreen";
 import { ProfileScreen } from "./screens/profile/ProfileScreen";
+import { ImportCvScreen } from "./screens/profile/ImportCvScreen";
 import { DashboardScreen } from "./screens/dashboard/DashboardScreen";
 import { ApplicationsScreen } from "./screens/applications/ApplicationsScreen";
 import { PlaceholderScreen } from "./screens/placeholders/PlaceholderScreen";
@@ -43,6 +44,14 @@ export default function App() {
           element={
             <AuthedScreen>
               <ProfileScreen />
+            </AuthedScreen>
+          }
+        />
+        <Route
+          path="/profile/import"
+          element={
+            <AuthedScreen>
+              <ImportCvScreen />
             </AuthedScreen>
           }
         />

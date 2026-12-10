@@ -8,7 +8,8 @@ import {
   verdictFor,
   type TailoredCvWithJob,
 } from "../../lib/cvs";
-import { downloadTextFile } from "../../lib/download";
+import { downloadBlob, downloadTextFile } from "../../lib/download";
+import { buildCvModel } from "../../lib/cvModel";
 import { downloadAtsPdf } from "../../lib/cvPdf";
 import { downloadAtsTemplatePdf } from "../../lib/cvTemplatePdf";
 import { useAuth } from "../../context/useAuth";
@@ -49,6 +50,18 @@ export function CvDetailScreen() {
       );
     } finally {
       setGeneratingTemplatePdf(false);
+    }
+  }
+
+  async function handleDownloadDocx() {
+    if (!cv || !user?.email) return;
+    setTemplatePdfError(null);
+    try {
+      const { bundle, jobContext } = await getTemplateDataForCv(cv, user.email);
+      const { cvDocxBlob } = await import("../../lib/cvDocx");
+      downloadBlob(`cv-${slug}.docx`, await cvDocxBlob(buildCvModel(bundle, jobContext)));
+    } catch (err) {
+      setTemplatePdfError(errorMessage(err, "Couldn't build the Word file — please try again."));
     }
   }
 
@@ -185,8 +198,8 @@ export function CvDetailScreen() {
       </div>
 
       <div className="rounded-lg border border-line bg-card p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-on-surface">Tailored CV</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="whitespace-nowrap font-semibold text-on-surface">Tailored CV</h2>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={handleDownloadTemplatePdf}
@@ -200,6 +213,12 @@ export function CvDetailScreen() {
               className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container"
             >
               Download plain ATS PDF
+            </button>
+            <button
+              onClick={handleDownloadDocx}
+              className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container"
+            >
+              Download .docx
             </button>
             <button
               onClick={() => downloadTextFile(`cv-${slug}.md`, cv.cv_content, "text/markdown")}
