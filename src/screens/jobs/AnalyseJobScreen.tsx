@@ -11,6 +11,8 @@ import {
 import { useAuth } from "../../context/useAuth";
 import { LegitimacyBadge } from "../../components/LegitimacyBadge";
 import { errorMessage } from "../../lib/errors";
+import { requestRecruiterReview, type ReviewResponse } from "../../lib/aiReview";
+import { getCandidateCorpus } from "../../lib/profile";
 
 function scoreColor(score: number): string {
   if (score >= 70) return "text-green-700 dark:text-green-400";
@@ -32,6 +34,23 @@ export function AnalyseJobScreen() {
   const [pageError, setPageError] = useState<string | null>(null);
   const [application, setApplication] = useState<Application | null>(null);
   const [tracking, setTracking] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [review, setReview] = useState<ReviewResponse | null>(null);
+
+  async function handleReview() {
+    if (!job || !user) return;
+    setReviewing(true);
+    setReviewError(null);
+    try {
+      const candidate = await getCandidateCorpus(user.id);
+      setReview(await requestRecruiterReview(job.raw_description, candidate));
+    } catch (err) {
+      setReviewError(errorMessage(err, "Couldn't get an AI review."));
+    } finally {
+      setReviewing(false);
+    }
+  }
 
   useEffect(() => {
     if (!jobId) return;
@@ -272,6 +291,52 @@ export function AnalyseJobScreen() {
           first for the best result.
         </p>
         {cvError && <p className="mt-3 text-sm text-danger">{cvError}</p>}
+      </div>
+
+      <div className="rounded-lg border border-line bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold text-on-surface">AI recruiter review</h2>
+          <button
+            onClick={handleReview}
+            disabled={reviewing}
+            className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container disabled:opacity-60"
+          >
+            {reviewing ? "Reviewing…" : "Get AI review"}
+          </button>
+        </div>
+        {reviewError && <p role="alert" className="mt-3 text-sm text-danger">{reviewError}</p>}
+        {review?.mode === "mock" && (
+          <p role="status" className="mt-3 text-sm text-on-surface-variant">{review.message}</p>
+        )}
+        {review?.review && (
+          <div className="mt-3 space-y-3 text-sm text-on-surface">
+            <p>{review.review.summary}</p>
+            {review.review.strengths.length > 0 && (
+              <div>
+                <h3 className="font-medium">Strengths (quoted from your profile)</h3>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-on-surface-variant">
+                  {review.review.strengths.map((st, i) => (
+                    <li key={i}>{st.point} — “{st.evidence}”</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {review.review.gaps.length > 0 && (
+              <div>
+                <h3 className="font-medium">Gaps and honest next steps</h3>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-on-surface-variant">
+                  {review.review.gaps.map((g, i) => (
+                    <li key={i}>{g.point}{g.suggestion ? ` — ${g.suggestion}` : ""}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {review.review.notes && <p className="text-on-surface-variant">{review.review.notes}</p>}
+          </div>
+        )}
+        <p className="mt-3 text-xs text-on-surface-variant">
+          Based only on what is on your profile. It does not predict interviews or job offers.
+        </p>
       </div>
 
       <div className="rounded-lg border border-line bg-card p-5">
