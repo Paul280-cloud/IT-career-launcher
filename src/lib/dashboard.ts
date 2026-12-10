@@ -4,6 +4,12 @@ import type { Profile } from "./profile";
 import { listJobs } from "./jobs";
 import { listCvs } from "./cvs";
 import {
+  listApplications,
+  summarise,
+  type ApplicationStatus,
+  type ApplicationSummary,
+} from "./applications";
+import {
   getProfile,
   listEducation,
   listProjects,
@@ -16,6 +22,7 @@ export type ChecklistItem = { label: string; done: boolean };
 export type DashboardStats = {
   jobCount: number;
   cvCount: number;
+  applications: ApplicationSummary;
   averageCvScore: number | null;
   legitimacy: { green: number; amber: number; red: number; unchecked: number };
   recentJobs: Job[];
@@ -47,6 +54,7 @@ export function computeCompleteness(input: {
 export function computeDashboardStats(input: {
   jobs: Job[];
   cvs: TailoredCvWithJob[];
+  applications?: Array<{ status: ApplicationStatus; reached_interview: boolean }>;
   completeness: { percent: number; items: ChecklistItem[] };
 }): DashboardStats {
   const legitimacy = { green: 0, amber: 0, red: 0, unchecked: 0 };
@@ -65,6 +73,7 @@ export function computeDashboardStats(input: {
   return {
     jobCount: input.jobs.length,
     cvCount: input.cvs.length,
+    applications: summarise(input.applications ?? []),
     averageCvScore,
     legitimacy,
     recentJobs: input.jobs.slice(0, 5),
@@ -73,9 +82,10 @@ export function computeDashboardStats(input: {
 }
 
 export async function getDashboardStats(profileId: string): Promise<DashboardStats> {
-  const [jobs, cvs, profile, education, work, skills, projects] = await Promise.all([
+  const [jobs, cvs, applications, profile, education, work, skills, projects] = await Promise.all([
     listJobs(profileId),
     listCvs(profileId),
+    listApplications(profileId),
     getProfile(profileId),
     listEducation(profileId),
     listWorkExperience(profileId),
@@ -85,6 +95,7 @@ export async function getDashboardStats(profileId: string): Promise<DashboardSta
   return computeDashboardStats({
     jobs,
     cvs,
+    applications,
     completeness: computeCompleteness({
       profile,
       educationCount: education.length,

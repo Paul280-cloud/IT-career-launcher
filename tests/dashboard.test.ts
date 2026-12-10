@@ -54,3 +54,21 @@ describe("computeCompleteness", () => {
     expect(r.items.find((i) => i.label.includes("skills"))?.done).toBe(false);
   });
 });
+
+describe("computeDashboardStats applications", () => {
+  it("summarises tracked applications and defaults to none", () => {
+    const none = computeDashboardStats({ jobs: [], cvs: [], completeness: { percent: 0, items: [] } });
+    expect(none.applications.total).toBe(0);
+    const some = computeDashboardStats({
+      jobs: [],
+      cvs: [],
+      applications: [
+        { status: "applied", reached_interview: false },
+        { status: "interviewing", reached_interview: true },
+      ],
+      completeness: { percent: 0, items: [] },
+    });
+    expect(some.applications.submitted).toBe(2);
+    expect(some.applications.interviewRate).toBe(50);
+  });
+});

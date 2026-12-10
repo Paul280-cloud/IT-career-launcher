@@ -2,6 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { calculateFitScore, deleteJob, getJob, recheckLegitimacy, type Job } from "../../lib/jobs";
 import { generateAndSaveCv } from "../../lib/cvs";
+import {
+  getApplicationForJob,
+  startTracking,
+  STATUS_LABELS,
+  type Application,
+} from "../../lib/applications";
 import { useAuth } from "../../context/useAuth";
 import { LegitimacyBadge } from "../../components/LegitimacyBadge";
 import { errorMessage } from "../../lib/errors";
@@ -24,6 +30,8 @@ export function AnalyseJobScreen() {
   const [generatingCv, setGeneratingCv] = useState(false);
   const [cvError, setCvError] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
+  const [application, setApplication] = useState<Application | null>(null);
+  const [tracking, setTracking] = useState(false);
 
   useEffect(() => {
     if (!jobId) return;
@@ -32,6 +40,26 @@ export function AnalyseJobScreen() {
       .catch((err) => setPageError(errorMessage(err, "Couldn't load this job.")))
       .finally(() => setLoading(false));
   }, [jobId]);
+
+  useEffect(() => {
+    if (!jobId) return;
+    getApplicationForJob(jobId)
+      .then(setApplication)
+      .catch(() => setApplication(null));
+  }, [jobId]);
+
+  async function handleStartTracking() {
+    if (!job) return;
+    setTracking(true);
+    setPageError(null);
+    try {
+      setApplication(await startTracking(job.profile_id, job));
+    } catch (err) {
+      setPageError(errorMessage(err, "Couldn't start tracking this job."));
+    } finally {
+      setTracking(false);
+    }
+  }
 
   async function handleRecheck() {
     if (!job) return;
@@ -244,6 +272,29 @@ export function AnalyseJobScreen() {
           first for the best result.
         </p>
         {cvError && <p className="mt-3 text-sm text-danger">{cvError}</p>}
+      </div>
+
+      <div className="rounded-lg border border-line bg-card p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold text-on-surface">Application tracking</h2>
+          {application ? (
+            <Link to="/applications" className="text-sm font-medium text-primary">
+              Status: {STATUS_LABELS[application.status]} →
+            </Link>
+          ) : (
+            <button
+              onClick={handleStartTracking}
+              disabled={tracking}
+              className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container disabled:opacity-60"
+            >
+              {tracking ? "Starting…" : "Start tracking"}
+            </button>
+          )}
+        </div>
+        <p className="mt-2 text-sm text-on-surface-variant">
+          This app doesn't submit applications for you. Apply on the employer's site, then
+          record the outcome here to see what's working.
+        </p>
       </div>
 
       <div className="rounded-lg border border-line bg-card p-5">

@@ -58,9 +58,23 @@ export function DashboardScreen() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatTile label="Jobs checked" value={String(stats.jobCount)} />
         <StatTile label="Tailored CVs" value={String(stats.cvCount)} />
+        <StatTile
+          label="Applied"
+          value={String(stats.applications.submitted)}
+          hint={`${stats.applications.total} tracked`}
+        />
+        <StatTile
+          label="Interview rate"
+          value={stats.applications.interviewRate === null ? "—" : `${stats.applications.interviewRate}%`}
+          hint={
+            stats.applications.interviewRate === null
+              ? "Record applications to see this"
+              : `${stats.applications.reachedInterview} reached interview`
+          }
+        />
         <StatTile
           label="Average CV fit"
           value={stats.averageCvScore === null ? "—" : `${stats.averageCvScore}/100`}

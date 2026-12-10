@@ -7,6 +7,7 @@ import { LogInScreen } from "./screens/auth/LogInScreen";
 import { SignUpScreen } from "./screens/auth/SignUpScreen";
 import { ProfileScreen } from "./screens/profile/ProfileScreen";
 import { DashboardScreen } from "./screens/dashboard/DashboardScreen";
+import { ApplicationsScreen } from "./screens/applications/ApplicationsScreen";
 import { PlaceholderScreen } from "./screens/placeholders/PlaceholderScreen";
 import { JobsScreen } from "./screens/jobs/JobsScreen";
 import { AnalyseJobScreen } from "./screens/jobs/AnalyseJobScreen";
@@ -92,10 +93,7 @@ export default function App() {
           path="/applications"
           element={
             <AuthedScreen>
-              <PlaceholderScreen
-                title="Applications"
-                note="Track every application's status — analysed, submitted, interviewing, offer, closed."
-              />
+              <ApplicationsScreen />
             </AuthedScreen>
           }
         />

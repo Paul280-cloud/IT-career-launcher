@@ -91,3 +91,7 @@ Added: design tokens (CSS variables) and a light/dark theme with a toggle that f
 Not yet done from #27: a full screen-by-screen review on phone/tablet/desktop in a real browser, and a screen-reader pass. These need manual testing.
 
 Still open: #1-#8, #10-#14, #16, #17, #20, #23, #26.
+
+### 11 Dec 2026: application tracking
+
+Addressed #7. Added `applications` and `application_events` tables (RLS), an Applications screen (status, dates, reference number, notes, history, interview rate), a "Start tracking" card on each job, and dashboard tiles. Statuses are recorded by the user; the app does not submit applications.
