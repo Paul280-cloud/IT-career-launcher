@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { RequireAuth } from "./components/RequireAuth";
@@ -5,15 +6,16 @@ import { AppLayout } from "./components/AppLayout";
 import { WelcomeScreen } from "./screens/welcome/WelcomeScreen";
 import { LogInScreen } from "./screens/auth/LogInScreen";
 import { SignUpScreen } from "./screens/auth/SignUpScreen";
-import { ProfileScreen } from "./screens/profile/ProfileScreen";
-import { ImportCvScreen } from "./screens/profile/ImportCvScreen";
-import { DashboardScreen } from "./screens/dashboard/DashboardScreen";
-import { ApplicationsScreen } from "./screens/applications/ApplicationsScreen";
 import { PlaceholderScreen } from "./screens/placeholders/PlaceholderScreen";
-import { JobsScreen } from "./screens/jobs/JobsScreen";
-import { AnalyseJobScreen } from "./screens/jobs/AnalyseJobScreen";
-import { CvsScreen } from "./screens/cvs/CvsScreen";
-import { CvDetailScreen } from "./screens/cvs/CvDetailScreen";
+
+const ProfileScreen = lazy(() => import("./screens/profile/ProfileScreen").then((m) => ({ default: m.ProfileScreen })));
+const ImportCvScreen = lazy(() => import("./screens/profile/ImportCvScreen").then((m) => ({ default: m.ImportCvScreen })));
+const DashboardScreen = lazy(() => import("./screens/dashboard/DashboardScreen").then((m) => ({ default: m.DashboardScreen })));
+const ApplicationsScreen = lazy(() => import("./screens/applications/ApplicationsScreen").then((m) => ({ default: m.ApplicationsScreen })));
+const JobsScreen = lazy(() => import("./screens/jobs/JobsScreen").then((m) => ({ default: m.JobsScreen })));
+const AnalyseJobScreen = lazy(() => import("./screens/jobs/AnalyseJobScreen").then((m) => ({ default: m.AnalyseJobScreen })));
+const CvsScreen = lazy(() => import("./screens/cvs/CvsScreen").then((m) => ({ default: m.CvsScreen })));
+const CvDetailScreen = lazy(() => import("./screens/cvs/CvDetailScreen").then((m) => ({ default: m.CvDetailScreen })));
 
 function AuthedScreen({ children }: { children: React.ReactNode }) {
   return (
@@ -26,6 +28,7 @@ function AuthedScreen({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <AuthProvider>
+      <Suspense fallback={<p className="p-6 text-on-surface-variant">Loading…</p>}>
       <Routes>
         <Route path="/" element={<WelcomeScreen />} />
         <Route path="/login" element={<LogInScreen />} />
@@ -131,6 +134,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </AuthProvider>
   );
 }
