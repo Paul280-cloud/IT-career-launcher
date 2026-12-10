@@ -7,6 +7,7 @@ export function SignUpScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
@@ -15,8 +16,14 @@ export function SignUpScreen() {
     setError(null);
     setSubmitting(true);
     try {
-      await signUp(email, password, fullName);
-      navigate("/profile");
+      const result = await signUp(email, password, fullName);
+      if (result.session) {
+        navigate("/profile");
+      } else {
+        setNotice(
+          "Account created. Check your email for a confirmation link, then log in."
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create your account.");
     } finally {
@@ -26,7 +33,7 @@ export function SignUpScreen() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-surface px-4">
-      <div className="w-full max-w-sm rounded-lg border border-line bg-white p-6">
+      <div className="w-full max-w-sm rounded-lg border border-line bg-card p-6">
         <h1 className="text-xl font-bold text-on-surface">Create your account</h1>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
@@ -39,7 +46,7 @@ export function SignUpScreen() {
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 w-full rounded-md border border-line px-3 py-2 text-sm"
+              className="input mt-1"
             />
           </div>
           <div>
@@ -52,7 +59,7 @@ export function SignUpScreen() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-md border border-line px-3 py-2 text-sm"
+              className="input mt-1"
             />
           </div>
           <div>
@@ -66,10 +73,15 @@ export function SignUpScreen() {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-line px-3 py-2 text-sm"
+              className="input mt-1"
             />
           </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-danger">{error}</p>}
+          {notice && (
+            <p role="status" className="text-sm text-green-700 dark:text-green-400">
+              {notice}
+            </p>
+          )}
           <button
             type="submit"
             disabled={submitting}

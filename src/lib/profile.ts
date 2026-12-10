@@ -1,4 +1,10 @@
 import { supabase } from "./supabase";
+import {
+  isDuplicateName,
+  validateDateOrder,
+  validateRequired,
+  validateUrl,
+} from "./validation";
 
 export type Profile = {
   id: string;
@@ -74,6 +80,9 @@ export async function getProfile(userId: string): Promise<Profile | null> {
 }
 
 export async function upsertProfile(profile: Partial<Profile> & { id: string }) {
+  validateUrl(profile.linkedin_url, "LinkedIn URL");
+  validateUrl(profile.github_url, "GitHub URL");
+  validateUrl(profile.portfolio_url, "Portfolio URL");
   const { data, error } = await supabase
     .from("profiles")
     .upsert(sanitize(profile))
@@ -120,16 +129,38 @@ async function upsertRow<T extends { id?: string }>(table: string, row: T) {
   return data;
 }
 
-export const upsertEducation = (row: Partial<Education> & { profile_id: string }) =>
-  upsertRow("education", row);
-export const upsertWorkExperience = (row: Partial<WorkExperience> & { profile_id: string }) =>
-  upsertRow("work_experience", row);
-export const upsertSkill = (row: Partial<Skill> & { profile_id: string }) =>
-  upsertRow("skills", row);
-export const upsertCertification = (row: Partial<Certification> & { profile_id: string }) =>
-  upsertRow("certifications", row);
-export const upsertProject = (row: Partial<CandidateProject> & { profile_id: string }) =>
-  upsertRow("projects", row);
+export const upsertEducation = (row: Partial<Education> & { profile_id: string }) => {
+  validateRequired(row.qualification, "Qualification");
+  validateRequired(row.institution, "Institution");
+  validateDateOrder(row.start_date, row.end_date, row.is_current);
+  return upsertRow("education", row);
+};
+export const upsertWorkExperience = (row: Partial<WorkExperience> & { profile_id: string }) => {
+  validateRequired(row.employer, "Employer");
+  validateRequired(row.job_title, "Job title");
+  validateDateOrder(row.start_date, row.end_date, row.is_current);
+  return upsertRow("work_experience", row);
+};
+export const upsertSkill = async (row: Partial<Skill> & { profile_id: string }) => {
+  validateRequired(row.name, "Skill name");
+  const existing = await listSkills(row.profile_id);
+  const others = existing.filter((s) => s.id !== row.id).map((s) => s.name);
+  if (isDuplicateName(others, row.name ?? "")) {
+    throw new Error(`"${(row.name ?? "").trim()}" is already in your skills.`);
+  }
+  return upsertRow("skills", row);
+};
+export const upsertCertification = (row: Partial<Certification> & { profile_id: string }) => {
+  validateRequired(row.name, "Certification name");
+  validateUrl(row.credential_url, "Credential URL");
+  return upsertRow("certifications", row);
+};
+export const upsertProject = (row: Partial<CandidateProject> & { profile_id: string }) => {
+  validateRequired(row.name, "Project name");
+  validateUrl(row.repo_url, "Repo URL");
+  validateUrl(row.live_url, "Live URL");
+  return upsertRow("projects", row);
+};
 
 async function deleteRow(table: string, id: string) {
   const { error } = await supabase.from(table).delete().eq("id", id);
@@ -141,3 +172,41 @@ export const deleteWorkExperience = (id: string) => deleteRow("work_experience",
 export const deleteSkill = (id: string) => deleteRow("skills", id);
 export const deleteCertification = (id: string) => deleteRow("certifications", id);
 export const deleteProject = (id: string) => deleteRow("projects", id);
+
+// Pulls together everything on a candidate's profile into one block of text, for
+// comparing against a job posting's text (fit scoring) or building a tailored CV
+// later. Never invents anything — it's a plain concatenation of what the candidate
+// actually entered.
+export async function getCandidateCorpus(profileId: string): Promise<string> {
+  const [profile, education, work, skills, certifications, projects] = await Promise.all([
+    getProfile(profileId),
+    listEducation(profileId),
+    listWorkExperience(profileId),
+    listSkills(profileId),
+    listCertifications(profileId),
+    listProjects(profileId),
+  ]);
+
+  const parts: string[] = [];
+
+  if (profile) {
+    parts.push(profile.target_role ?? "", profile.summary ?? "");
+  }
+  for (const e of education) {
+    parts.push(e.qualification, e.institution, e.field_of_study ?? "", e.notes ?? "");
+  }
+  for (const w of work) {
+    parts.push(w.job_title, w.employer, w.description ?? "");
+  }
+  for (const s of skills) {
+    parts.push(s.name, s.category ?? "");
+  }
+  for (const c of certifications) {
+    parts.push(c.name, c.issuer ?? "");
+  }
+  for (const p of projects) {
+    parts.push(p.name, p.description ?? "");
+  }
+
+  return parts.filter(Boolean).join("\n");
+}
