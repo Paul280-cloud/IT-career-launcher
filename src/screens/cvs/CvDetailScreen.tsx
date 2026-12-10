@@ -9,6 +9,7 @@ import {
   type TailoredCvWithJob,
 } from "../../lib/cvs";
 import { downloadBlob, downloadTextFile } from "../../lib/download";
+import { CvPreview } from "../../components/CvPreview";
 import { buildCvModel } from "../../lib/cvModel";
 import { downloadAtsPdf } from "../../lib/cvPdf";
 import { downloadAtsTemplatePdf } from "../../lib/cvTemplatePdf";
@@ -235,7 +236,7 @@ export function CvDetailScreen() {
           References) built fresh from your current profile. "Plain ATS PDF" is the simpler
           single-column layout from the generator above.
         </p>
-        <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-on-surface">{cv.cv_content}</pre>
+        <CvPreview markdown={cv.cv_content} />
       </div>
 
       <div className="rounded-lg border border-line bg-card p-5">
