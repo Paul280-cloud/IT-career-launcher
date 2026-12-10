@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { buildCvModel } from "../src/lib/cvModel";
+import { detectCvFileKind } from "../src/lib/cvImport";
+import type { CandidateProfileBundle } from "../src/lib/cvGenerator";
+
+const bundle = {
+  profile: {
+    id: "u", full_name: "Jane C", phone: "082", location: "JHB", linkedin_url: null,
+    github_url: "https://github.com/j", portfolio_url: null, summary: "Grad.", target_role: "Dev",
+    created_at: "", updated_at: "",
+  },
+  email: "j@x.com",
+  education: [{ id: "1", profile_id: "u", institution: "RC", qualification: "Dip IT", field_of_study: null, start_date: "2022-01-01", end_date: "2024-12-01", is_current: false, notes: null }],
+  work: [
+    { id: "a", profile_id: "u", employer: "Old", job_title: "Intern", start_date: "2020-01-01", end_date: "2021-01-01", is_current: false, description: "x\n\n y " },
+    { id: "b", profile_id: "u", employer: "New", job_title: "Dev", start_date: "2025-01-01", end_date: null, is_current: true, description: null },
+  ],
+  skills: [
+    { id: "s1", profile_id: "u", name: "Excel", category: null, proficiency: null },
+    { id: "s2", profile_id: "u", name: "React", category: null, proficiency: null },
+  ],
+  certifications: [],
+  projects: [],
+} as CandidateProfileBundle;
+
+describe("buildCvModel", () => {
+  const m = buildCvModel(bundle, { title: "t", companyName: "c", matchedSkills: ["react"], missingSkills: [] });
+  it("puts matched skills first and keeps only real ones", () => {
+    expect(m.skills).toEqual(["React", "Excel"]);
+  });
+  it("orders current job first and splits bullets", () => {
+    expect(m.experience[0].employer).toBe("New");
+    expect(m.experience[0].dates).toBe("2025 – Present");
+    expect(m.experience[1].bullets).toEqual(["x", "y"]);
+  });
+  it("formats contact and education lines", () => {
+    expect(m.contactLines[0]).toBe("j@x.com | 082 | JHB");
+    expect(m.education[0]).toBe("Dip IT — RC — 2022 – 2024");
+  });
+});
+
+describe("detectCvFileKind", () => {
+  it("accepts pdf and docx, rejects others", () => {
+    expect(detectCvFileKind("cv.PDF", "")).toBe("pdf");
+    expect(detectCvFileKind("cv.docx", "")).toBe("docx");
+    expect(detectCvFileKind("cv.doc", "application/msword")).toBeNull();
+  });
+});
