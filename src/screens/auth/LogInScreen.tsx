@@ -25,7 +25,7 @@ export function LogInScreen() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-surface px-4">
-      <div className="w-full max-w-sm rounded-lg border border-line bg-white p-6">
+      <div className="w-full max-w-sm rounded-lg border border-line bg-card p-6">
         <h1 className="text-xl font-bold text-on-surface">Log in</h1>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
@@ -38,7 +38,7 @@ export function LogInScreen() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-md border border-line px-3 py-2 text-sm"
+              className="input mt-1"
             />
           </div>
           <div>
@@ -51,10 +51,10 @@ export function LogInScreen() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-line px-3 py-2 text-sm"
+              className="input mt-1"
             />
           </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-danger">{error}</p>}
           <button
             type="submit"
             disabled={submitting}

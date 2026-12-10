@@ -1,11 +1,13 @@
 import { Link } from "react-router-dom";
+import { ThemeToggle } from "../../components/ThemeToggle";
 
 export function WelcomeScreen() {
   return (
     <div className="min-h-screen bg-surface">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-6">
         <span className="text-lg font-bold tracking-tight text-primary">IT Career Launcher</span>
-        <div className="flex gap-3">
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
           <Link
             to="/login"
             className="rounded-md px-3 py-1.5 text-sm font-medium text-on-surface hover:bg-surface-container"
@@ -61,7 +63,7 @@ export function WelcomeScreen() {
             body: "A tailored CV and cover letter from your true history, with every application needing your go-ahead first.",
           },
         ].map((step) => (
-          <div key={step.title} className="rounded-lg border border-line bg-white p-5">
+          <div key={step.title} className="rounded-lg border border-line bg-card p-5">
             <h2 className="font-semibold text-on-surface">{step.title}</h2>
             <p className="mt-2 text-sm text-on-surface-variant">{step.body}</p>
           </div>

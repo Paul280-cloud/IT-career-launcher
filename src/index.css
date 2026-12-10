@@ -2,8 +2,69 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Design tokens. Values are space-separated RGB so Tailwind opacity modifiers work.
+   Text/background pairs below were checked against WCAG AA (4.5:1 for text). */
+:root {
+  --surface: 247 248 250;
+  --card: 255 255 255;
+  --surface-container: 233 236 242;
+  --on-surface: 20 26 46;
+  --on-surface-variant: 75 84 104;
+  --primary: 36 81 184;
+  --primary-dark: 26 60 143;
+  --primary-text: 36 81 184;
+  --accent: 23 166 115;
+  --line: 212 217 227;
+  --input-border: 124 134 156;
+  --danger: 185 28 28;
+  color-scheme: light;
+}
+
+.dark {
+  --surface: 15 20 36;
+  --card: 23 30 51;
+  --surface-container: 36 45 72;
+  --on-surface: 232 236 245;
+  --on-surface-variant: 163 173 196;
+  --primary: 59 99 204;
+  --primary-dark: 46 80 170;
+  --primary-text: 138 168 255;
+  --accent: 52 211 153;
+  --line: 46 55 82;
+  --input-border: 102 113 143;
+  --danger: 252 165 165;
+  color-scheme: dark;
+}
+
+/* Links/text in the brand colour need a lighter shade on dark backgrounds than
+   fills that carry white text, so they use their own token. */
+.dark .text-primary,
+.dark .hover\:text-primary:hover {
+  color: rgb(var(--primary-text));
+}
+
+body {
+  @apply bg-surface text-on-surface;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid rgb(var(--primary-text));
+  outline-offset: 2px;
+}
+
 @layer components {
   .input {
-    @apply w-full rounded-md border border-line px-3 py-2 text-sm text-on-surface;
+    @apply w-full rounded-md border border-input-border bg-card px-3 py-2 text-sm text-on-surface;
+  }
+  .skip-link {
+    @apply absolute left-2 top-2 z-50 -translate-y-16 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white focus:translate-y-0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

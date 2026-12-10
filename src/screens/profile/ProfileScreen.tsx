@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 import {
   type Certification,
   type Education,
@@ -148,7 +148,7 @@ export function ProfileScreen() {
         </p>
       </div>
 
-      <form onSubmit={handleProfileSubmit} className="rounded-lg border border-line bg-white p-5">
+      <form onSubmit={handleProfileSubmit} className="rounded-lg border border-line bg-card p-5">
         <h2 className="font-semibold text-on-surface">Basic details</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <Field label="Full name">
@@ -214,7 +214,7 @@ export function ProfileScreen() {
           </Field>
         </div>
         {message && (
-          <p className={`mt-3 text-sm ${messageIsError ? "text-red-600" : "text-primary"}`}>
+          <p className={`mt-3 text-sm ${messageIsError ? "text-danger" : "text-primary"}`}>
             {message}
           </p>
         )}
@@ -575,7 +575,7 @@ function RepeatableSection<T extends { id?: string; profile_id: string }>({
   }
 
   return (
-    <div className="rounded-lg border border-line bg-white p-5">
+    <div className="rounded-lg border border-line bg-card p-5">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold text-on-surface">{title}</h2>
         <button
@@ -586,7 +586,7 @@ function RepeatableSection<T extends { id?: string; profile_id: string }>({
         </button>
       </div>
 
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
 
       {adding && (
         <div className="mt-4 grid gap-4 border-b border-line pb-4 md:grid-cols-2">
@@ -620,7 +620,7 @@ function RepeatableSection<T extends { id?: string; profile_id: string }>({
                 </button>
                 <button
                   onClick={() => handleDelete(index, row)}
-                  className="text-sm font-medium text-red-600"
+                  className="text-sm font-medium text-danger"
                 >
                   Delete
                 </button>

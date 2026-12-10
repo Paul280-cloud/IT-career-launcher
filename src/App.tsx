@@ -8,6 +8,10 @@ import { SignUpScreen } from "./screens/auth/SignUpScreen";
 import { ProfileScreen } from "./screens/profile/ProfileScreen";
 import { DashboardScreen } from "./screens/dashboard/DashboardScreen";
 import { PlaceholderScreen } from "./screens/placeholders/PlaceholderScreen";
+import { JobsScreen } from "./screens/jobs/JobsScreen";
+import { AnalyseJobScreen } from "./screens/jobs/AnalyseJobScreen";
+import { CvsScreen } from "./screens/cvs/CvsScreen";
+import { CvDetailScreen } from "./screens/cvs/CvDetailScreen";
 
 function AuthedScreen({ children }: { children: React.ReactNode }) {
   return (
@@ -45,10 +49,15 @@ export default function App() {
           path="/jobs"
           element={
             <AuthedScreen>
-              <PlaceholderScreen
-                title="Find IT Jobs"
-                note="Paste a job URL here to get an employer legitimacy check and a fit score, once that phase is built."
-              />
+              <JobsScreen />
+            </AuthedScreen>
+          }
+        />
+        <Route
+          path="/analyse/:jobId"
+          element={
+            <AuthedScreen>
+              <AnalyseJobScreen />
             </AuthedScreen>
           }
         />
@@ -58,7 +67,7 @@ export default function App() {
             <AuthedScreen>
               <PlaceholderScreen
                 title="Analyse Job"
-                note="A detailed breakdown of a single job posting against your profile will live here."
+                note="Pick a job from Find IT Jobs to see its full breakdown."
               />
             </AuthedScreen>
           }
@@ -67,10 +76,15 @@ export default function App() {
           path="/cvs"
           element={
             <AuthedScreen>
-              <PlaceholderScreen
-                title="My CVs"
-                note="Tailored CVs generated from your master profile, one per application, will be listed here."
-              />
+              <CvsScreen />
+            </AuthedScreen>
+          }
+        />
+        <Route
+          path="/cvs/:cvId"
+          element={
+            <AuthedScreen>
+              <CvDetailScreen />
             </AuthedScreen>
           }
         />

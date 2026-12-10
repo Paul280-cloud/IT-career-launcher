@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { signOut } from "../lib/auth";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
+import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard" },
@@ -28,7 +29,7 @@ export function AppNav() {
         <NavLink to="/dashboard" className="text-lg font-bold tracking-tight text-primary">
           IT Career Launcher
         </NavLink>
-        <nav className="hidden flex-wrap items-center gap-1 md:flex">
+        <nav aria-label="Main" className="hidden flex-wrap items-center gap-1 md:flex">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -46,6 +47,7 @@ export function AppNav() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           {user && (
             <span className="hidden text-sm text-on-surface-variant sm:inline">{user.email}</span>
           )}
@@ -57,7 +59,7 @@ export function AppNav() {
           </button>
         </div>
       </div>
-      <nav className="flex flex-wrap gap-1 border-t border-line px-4 py-2 md:hidden">
+      <nav aria-label="Main (mobile)" className="flex flex-wrap gap-1 border-t border-line px-4 py-2 md:hidden">
         {NAV_ITEMS.map((item) => (
           <NavLink
             key={item.to}
