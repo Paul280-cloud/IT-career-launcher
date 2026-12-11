@@ -16,9 +16,43 @@ export type Profile = {
   portfolio_url: string | null;
   summary: string | null;
   target_role: string | null;
+  availability: string | null;
+  available_from: string | null;
+  work_arrangement: string | null;
+  preferred_locations: string | null;
+  work_authorisation: string | null;
   created_at: string;
   updated_at: string;
 };
+
+export const AVAILABILITY_OPTIONS = [
+  { value: "immediately", label: "Available immediately" },
+  { value: "notice_period", label: "Serving a notice period" },
+  { value: "from_date", label: "Available from a date" },
+  { value: "studying", label: "Still studying" },
+] as const;
+
+export const WORK_ARRANGEMENT_OPTIONS = [
+  { value: "onsite", label: "On-site" },
+  { value: "hybrid", label: "Hybrid" },
+  { value: "remote", label: "Remote" },
+  { value: "any", label: "Open to any" },
+] as const;
+
+export const WORK_AUTHORISATION_OPTIONS = [
+  { value: "sa_citizen", label: "South African citizen" },
+  { value: "permanent_resident", label: "Permanent resident" },
+  { value: "work_permit", label: "Hold a valid work permit" },
+  { value: "needs_sponsorship", label: "Need sponsorship to work in South Africa" },
+  { value: "prefer_not_to_say", label: "Prefer not to say" },
+] as const;
+
+export function optionLabel(
+  options: ReadonlyArray<{ value: string; label: string }>,
+  value: string | null | undefined
+): string | null {
+  return options.find((o) => o.value === value)?.label ?? null;
+}
 
 export type Education = {
   id: string;

@@ -13,6 +13,7 @@ function makeBundle(overrides: Partial<CandidateProfileBundle> = {}): CandidateP
     portfolio_url: "https://jane.dev",
     summary: "A junior developer who ships real projects.",
     target_role: "Junior Software Developer",
+    availability: null, available_from: null, work_arrangement: null, preferred_locations: null, work_authorisation: null,
     created_at: "",
     updated_at: "",
   };

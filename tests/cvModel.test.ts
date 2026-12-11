@@ -6,7 +6,7 @@ import type { CandidateProfileBundle } from "../src/lib/cvGenerator";
 const bundle = {
   profile: {
     id: "u", full_name: "Jane C", phone: "082", location: "JHB", linkedin_url: null,
-    github_url: "https://github.com/j", portfolio_url: null, summary: "Grad.", target_role: "Dev",
+    github_url: "https://github.com/j", portfolio_url: null, summary: "Grad.", target_role: "Dev", availability: null, available_from: null, work_arrangement: null, preferred_locations: null, work_authorisation: null,
     created_at: "", updated_at: "",
   },
   email: "j@x.com",
