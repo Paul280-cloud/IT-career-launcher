@@ -8,6 +8,7 @@ import { LogInScreen } from "./screens/auth/LogInScreen";
 import { SignUpScreen } from "./screens/auth/SignUpScreen";
 import { PlaceholderScreen } from "./screens/placeholders/PlaceholderScreen";
 
+const OptimiserScreen = lazy(() => import("./screens/optimiser/OptimiserScreen").then((m) => ({ default: m.OptimiserScreen })));
 const AnswersScreen = lazy(() => import("./screens/applications/AnswersScreen").then((m) => ({ default: m.AnswersScreen })));
 const InterviewPrepScreen = lazy(() => import("./screens/interview/InterviewPrepScreen").then((m) => ({ default: m.InterviewPrepScreen })));
 const ProfileScreen = lazy(() => import("./screens/profile/ProfileScreen").then((m) => ({ default: m.ProfileScreen })));
@@ -108,6 +109,14 @@ export default function App() {
           element={
             <AuthedScreen>
               <ApplicationsScreen />
+            </AuthedScreen>
+          }
+        />
+        <Route
+          path="/optimiser"
+          element={
+            <AuthedScreen>
+              <OptimiserScreen />
             </AuthedScreen>
           }
         />

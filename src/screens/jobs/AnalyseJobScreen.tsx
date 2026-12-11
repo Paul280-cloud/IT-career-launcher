@@ -307,6 +307,21 @@ export function AnalyseJobScreen() {
 
       <div className="rounded-lg border border-line bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold text-on-surface">Interview Chance Optimiser</h2>
+          <Link
+            to={`/optimiser?job=${job.id}`}
+            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-dark"
+          >
+            Review my application
+          </Link>
+        </div>
+        <p className="mt-2 text-sm text-on-surface-variant">
+          A recruiter-style screening: scorecard, shortlisting risks, ATS check, action plan and a final review before you apply.
+        </p>
+      </div>
+
+      <div className="rounded-lg border border-line bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-semibold text-on-surface">AI recruiter review</h2>
           <button
             onClick={handleReview}

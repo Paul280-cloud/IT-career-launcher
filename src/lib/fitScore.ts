@@ -45,7 +45,7 @@ function escapeRegex(term: string): string {
   return term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function termAppearsIn(term: string, text: string): boolean {
+export function termAppearsIn(term: string, text: string): boolean {
   const pattern = new RegExp(`(?<![a-zA-Z0-9])${escapeRegex(term)}(?![a-zA-Z0-9])`, "i");
   return pattern.test(text);
 }
