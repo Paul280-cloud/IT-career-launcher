@@ -25,6 +25,9 @@ import {
   upsertProject,
   upsertSkill,
   upsertWorkExperience,
+  AVAILABILITY_OPTIONS,
+  WORK_ARRANGEMENT_OPTIONS,
+  WORK_AUTHORISATION_OPTIONS,
 } from "../../lib/profile";
 
 type SectionKey = "education" | "work_experience" | "skills" | "certifications" | "projects";
@@ -228,6 +231,76 @@ export function ProfileScreen() {
           className="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60"
         >
           {savingProfile ? "Saving…" : "Save basic details"}
+        </button>
+      </form>
+
+      <form onSubmit={handleProfileSubmit} className="rounded-lg border border-line bg-card p-5">
+        <h2 className="font-semibold text-on-surface">Job preferences</h2>
+        <p className="mt-1 text-xs text-on-surface-variant">
+          Optional. Used to answer common application questions accurately. Nothing is shared with anyone.
+        </p>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <Field label="Availability">
+            <select
+              className="input"
+              value={profile.availability ?? ""}
+              onChange={(e) => setProfile({ ...profile, availability: e.target.value })}
+            >
+              <option value="">Not set</option>
+              {AVAILABILITY_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </Field>
+          {profile.availability === "from_date" && (
+            <Field label="Available from">
+              <input
+                type="date"
+                className="input"
+                value={profile.available_from ?? ""}
+                onChange={(e) => setProfile({ ...profile, available_from: e.target.value })}
+              />
+            </Field>
+          )}
+          <Field label="Work arrangement">
+            <select
+              className="input"
+              value={profile.work_arrangement ?? ""}
+              onChange={(e) => setProfile({ ...profile, work_arrangement: e.target.value })}
+            >
+              <option value="">Not set</option>
+              {WORK_ARRANGEMENT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Preferred locations">
+            <input
+              className="input"
+              value={profile.preferred_locations ?? ""}
+              placeholder="e.g. Johannesburg, Pretoria, remote"
+              onChange={(e) => setProfile({ ...profile, preferred_locations: e.target.value })}
+            />
+          </Field>
+          <Field label="Work authorisation">
+            <select
+              className="input"
+              value={profile.work_authorisation ?? ""}
+              onChange={(e) => setProfile({ ...profile, work_authorisation: e.target.value })}
+            >
+              <option value="">Not set</option>
+              {WORK_AUTHORISATION_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <button
+          type="submit"
+          disabled={savingProfile}
+          className="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60"
+        >
+          {savingProfile ? "Saving…" : "Save job preferences"}
         </button>
       </form>
 
