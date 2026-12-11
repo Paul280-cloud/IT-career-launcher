@@ -49,3 +49,39 @@ describe("checkLegitimacy", () => {
     expect(result.rating).not.toBe("green");
   });
 });
+
+import { domainMatchesCompany, extractEmailDomains, hostOf } from "../src/lib/legitimacyCheck";
+
+describe("employer checks", () => {
+  it("matches a company name to its domain, ignoring suffixes", () => {
+    expect(domainMatchesCompany("acmecorp.com", "Acme Corp (Pty) Ltd")).toBe(true);
+    expect(domainMatchesCompany("quickhire.co.za", "Acme Corp")).toBe(false);
+  });
+  it("extracts email domains and hosts", () => {
+    expect(extractEmailDomains("mail hr@Acme.com and x@gmail.com")).toEqual(["acme.com", "gmail.com"]);
+    expect(hostOf("https://www.acme.com/jobs/1")).toBe("acme.com");
+    expect(hostOf("not a url")).toBeNull();
+  });
+  it("flags a contact email domain that doesn't match the company as amber", () => {
+    const r = checkLegitimacy(
+      "Junior developer wanted. Send your CV to jobs@fastplacements.net for details. Full interview process.",
+      "Acme Corp",
+      "https://acmecorp.com/careers"
+    );
+    expect(r.rating).toBe("amber");
+    expect(r.reasons.some((x) => x.includes("fastplacements.net"))).toBe(true);
+  });
+  it("flags shortened and chat-app source links", () => {
+    expect(checkLegitimacy("Developer role at Acme Corp.", "Acme Corp", "https://bit.ly/abc").rating).toBe("amber");
+    expect(checkLegitimacy("Developer role at Acme Corp.", "Acme Corp", "https://wa.me/27821234567").rating).toBe("amber");
+  });
+  it("flags advance-fee wording and gift cards as red", () => {
+    expect(checkLegitimacy("You must pay for your own training before starting.", "Acme", "https://acme.com").rating).toBe("red");
+    expect(checkLegitimacy("Buy gift cards for onboarding.", "Acme", "https://acme.com").rating).toBe("red");
+  });
+  it("notes matching domains as a good sign without overstating", () => {
+    const r = checkLegitimacy("Acme Corp is hiring. Email recruiting@acmecorp.com. No fees.", "Acme Corp", "https://acmecorp.com/c");
+    expect(r.rating).toBe("green");
+    expect(r.reasons.some((x) => x.includes("matches the company name"))).toBe(true);
+  });
+});
