@@ -370,7 +370,10 @@ export function AnalyseJobScreen() {
         </div>
         <p className="mt-2 text-sm text-on-surface-variant">
           This app doesn't submit applications for you. Apply on the employer's site, then
-          record the outcome here to see what's working.
+          record the outcome here to see what's working.{" "}
+          <Link to={`/answers?job=${job.id}`} className="font-medium text-primary hover:underline">
+            Draft answers to common application questions
+          </Link>
         </p>
       </div>
 
