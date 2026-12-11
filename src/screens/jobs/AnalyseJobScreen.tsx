@@ -10,6 +10,7 @@ import {
 } from "../../lib/applications";
 import { useAuth } from "../../context/useAuth";
 import { LegitimacyBadge } from "../../components/LegitimacyBadge";
+import { VERIFICATION_STEPS } from "../../lib/legitimacyCheck";
 import { errorMessage } from "../../lib/errors";
 import { requestRecruiterReview, type ReviewResponse } from "../../lib/aiReview";
 import { getCandidateCorpus } from "../../lib/profile";
@@ -195,6 +196,17 @@ export function AnalyseJobScreen() {
             <li key={i}>{reason}</li>
           ))}
         </ul>
+        <details className="mt-3 text-sm text-on-surface">
+          <summary className="cursor-pointer font-medium text-primary">How to verify this employer yourself</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-on-surface-variant">
+            {VERIFICATION_STEPS.map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-on-surface-variant">
+            This check only reads the posting. It can't confirm a company exists, so a green rating is not proof.
+          </p>
+        </details>
         {job.legitimacy_checked_at && (
           <p className="mt-3 text-xs text-on-surface-variant">
             Last checked {new Date(job.legitimacy_checked_at).toLocaleString()}
