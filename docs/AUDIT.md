@@ -95,3 +95,15 @@ Still open: #1-#8, #10-#14, #16, #17, #20, #23, #26.
 ### 11 Dec 2026: application tracking
 
 Addressed #7. Added `applications` and `application_events` tables (RLS), an Applications screen (status, dates, reference number, notes, history, interview rate), a "Start tracking" card on each job, and dashboard tiles. Statuses are recorded by the user; the app does not submit applications.
+
+### 11 Dec 2026: CV import/export, server layer, interview prep, employer checks, preferences, answers, dependency upgrades
+
+- **CV upload and DOCX export:** PDF and Word CVs are read in the browser (no upload), parsed into contact details, summary and skills, and imported only after review; existing profile fields are never overwritten. Tailored CVs also download as .docx. CV page preview now renders formatted text.
+- **Server layer:** `recruiter-review` Supabase Edge Function with a provider-agnostic AI client (Anthropic adapter). Runs in mock mode until `AI_PROVIDER` and `ANTHROPIC_API_KEY` are set as secrets. Every strength the model returns must quote the candidate's own profile text or it is dropped; no scores or interview predictions.
+- **Interview preparation:** rule-based questions from the job's detected skills, with evidence lines taken only from the candidate's own work and projects; honest tips for skills the candidate lacks.
+- **Employer verification (no paid service):** contact-email and link domain compared with the company name, URL shorteners, chat/social/classifieds sources, plain http, advance-fee and gift-card wording, chat-app interviews, guaranteed-income claims, plus a "verify this employer yourself" checklist. These checks cannot prove a company exists.
+- **Job preferences:** availability, work arrangement, preferred locations and work authorisation on the profile.
+- **Application answers:** drafts for common application questions from profile data. Facts only from set preferences, narrative answers are labelled starting points with `[brackets]` to replace, salary is never drafted, and "Copy" unlocks only after the candidate edits and approves. Nothing is submitted.
+- **Performance and security:** screens are lazy-loaded (main bundle about 850 kB down to about 420 kB). jsPDF, React Router, Vite, Vitest and the React plugin upgraded; `npm audit` reports 0 vulnerabilities.
+
+Still open: a real AI key (switches on the recruiter review and enables evidence-based fit scoring), real third-party employer lookups, a full responsive and screen-reader review, a one-time `docs` refresh of the roadmap.
