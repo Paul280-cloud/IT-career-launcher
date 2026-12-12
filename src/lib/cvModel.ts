@@ -2,6 +2,7 @@
 // The DOCX exporter renders this; keeping it pure makes it easy to test.
 
 import type { CandidateProfileBundle, JobContext } from "./cvGenerator";
+import { parseCvMarkdown } from "./cvPreview";
 
 export type CvModel = {
   name: string;
@@ -59,4 +60,81 @@ export function buildCvModel(bundle: CandidateProfileBundle, job: JobContext | n
       links: [p.repo_url, p.live_url].filter(Boolean).join(" | ") || null,
     })),
   };
+}
+
+// ---- Markdown -> CvModel -------------------------------------------------------------
+// Lets edits made to the CV text flow into the Word export. Understands the layout the
+// generator writes (# name, role and contact lines, ## sections, ### entries). Text the
+// user adds outside that layout is kept where it sits whenever it can be.
+
+
+const plain = (parts: Array<{ text: string }>) => parts.map((p) => p.text).join("").trim();
+
+export function markdownToCvModel(md: string): CvModel {
+  const blocks = parseCvMarkdown(md);
+  const model: CvModel = {
+    name: "Your Name", contactLines: [], targetRole: null, summary: null,
+    education: [], certifications: [], skills: [], experience: [], projects: [],
+  };
+  let section = "header";
+  let entry: { head: string; lines: string[] } | null = null;
+  const entries: Array<{ section: string; head: string; lines: string[] }> = [];
+  const summaryLines: string[] = [];
+
+  const flush = () => {
+    if (entry) entries.push({ section, ...entry });
+    entry = null;
+  };
+
+  for (const b of blocks) {
+    const text = plain(b.parts);
+    if (b.kind === "h1") {
+      model.name = text || model.name;
+    } else if (b.kind === "h2") {
+      flush();
+      section = text.toLowerCase();
+    } else if (b.kind === "h3") {
+      flush();
+      entry = { head: text, lines: [] };
+    } else if (section === "header") {
+      if (!model.targetRole && !/[@|]|https?:/i.test(text)) model.targetRole = text;
+      else model.contactLines.push(text);
+    } else if (section.startsWith("summary")) {
+      summaryLines.push(text);
+    } else if (section.startsWith("skill")) {
+      model.skills.push(...text.split(",").map((s) => s.trim()).filter(Boolean));
+    } else if (section.startsWith("certification") && b.kind === "li") {
+      model.certifications.push(text);
+    } else if (entry) {
+      (entry as { lines: string[] }).lines.push(text);
+    } else if (section.startsWith("certification")) {
+      model.certifications.push(text);
+    }
+  }
+  flush();
+
+  model.summary = summaryLines.join(" ").trim() || null;
+
+  const HEAD = /^(.*?)\s+—\s+(.*?)\s*\(([^)]*)\)\s*$/;
+  for (const e of entries) {
+    const m = e.head.match(HEAD);
+    if (e.section.startsWith("experience")) {
+      model.experience.push({
+        title: m ? m[1] : e.head,
+        employer: m ? m[2] : "",
+        dates: m ? m[3] : "",
+        bullets: e.lines,
+      });
+    } else if (e.section.startsWith("education")) {
+      model.education.push(m ? `${m[1]} — ${m[2]} — ${m[3]}` : e.head);
+    } else if (e.section.startsWith("project")) {
+      const links = e.lines.filter((l) => /^(repo|live):/i.test(l)).join(" | ");
+      model.projects.push({
+        name: e.head,
+        description: e.lines.filter((l) => !/^(repo|live):/i.test(l)).join(" ") || null,
+        links: links || null,
+      });
+    }
+  }
+  return model;
 }

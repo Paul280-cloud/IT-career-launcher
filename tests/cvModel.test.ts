@@ -46,3 +46,24 @@ describe("detectCvFileKind", () => {
     expect(detectCvFileKind("cv.doc", "application/msword")).toBeNull();
   });
 });
+
+import { markdownToCvModel } from "../src/lib/cvModel";
+import { generateTailoredCv } from "../src/lib/cvGenerator";
+
+describe("markdownToCvModel", () => {
+  const md = generateTailoredCv(bundle, { title: "Dev", companyName: "Acme", matchedSkills: ["react"], missingSkills: [] }).cv;
+  const m = markdownToCvModel(md);
+  it("reads the generator's own output back into a model", () => {
+    expect(m.name).toBe("Jane C");
+    expect(m.targetRole).toBe("Dev");
+    expect(m.contactLines[0]).toContain("j@x.com");
+    expect(m.summary).toBe("Grad.");
+    expect(m.skills).toEqual(["React", "Excel"]);
+    expect(m.experience[0].employer).toBe("New");
+    expect(m.education[0]).toContain("Dip IT");
+  });
+  it("carries user edits into the model", () => {
+    const edited = markdownToCvModel(md.replace("Grad.", "Final-year IT student."));
+    expect(edited.summary).toBe("Final-year IT student.");
+  });
+});
