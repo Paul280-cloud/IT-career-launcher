@@ -5,12 +5,13 @@ import {
   getCv,
   getTemplateDataForCv,
   scoreCv,
+  updateCvTexts,
   verdictFor,
   type TailoredCvWithJob,
 } from "../../lib/cvs";
 import { downloadBlob, downloadTextFile } from "../../lib/download";
 import { CvPreview } from "../../components/CvPreview";
-import { buildCvModel } from "../../lib/cvModel";
+import { markdownToCvModel } from "../../lib/cvModel";
 import { downloadAtsPdf } from "../../lib/cvPdf";
 import { downloadAtsTemplatePdf } from "../../lib/cvTemplatePdf";
 import { useAuth } from "../../context/useAuth";
@@ -27,6 +28,10 @@ export function CvDetailScreen() {
   const [scoring, setScoring] = useState(false);
   const [scoreError, setScoreError] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<"cv" | "letter" | null>(null);
+  const [draft, setDraft] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!cvId) return;
@@ -55,14 +60,38 @@ export function CvDetailScreen() {
   }
 
   async function handleDownloadDocx() {
-    if (!cv || !user?.email) return;
+    if (!cv) return;
     setTemplatePdfError(null);
     try {
-      const { bundle, jobContext } = await getTemplateDataForCv(cv, user.email);
       const { cvDocxBlob } = await import("../../lib/cvDocx");
-      downloadBlob(`cv-${slug}.docx`, await cvDocxBlob(buildCvModel(bundle, jobContext)));
+      downloadBlob(`cv-${slug}.docx`, await cvDocxBlob(markdownToCvModel(cv.cv_content)));
     } catch (err) {
       setTemplatePdfError(errorMessage(err, "Couldn't build the Word file — please try again."));
+    }
+  }
+
+  function startEdit(which: "cv" | "letter") {
+    if (!cv) return;
+    setEditing(which);
+    setDraft(which === "cv" ? cv.cv_content : cv.cover_letter_content);
+    setEditError(null);
+  }
+
+  async function saveEdit() {
+    if (!cv || !editing) return;
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      const updated = await updateCvTexts(
+        cv,
+        editing === "cv" ? { cv_content: draft } : { cover_letter_content: draft }
+      );
+      setCv({ ...cv, ...updated });
+      setEditing(null);
+    } catch (err) {
+      setEditError(errorMessage(err, "Couldn't save your changes."));
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -216,6 +245,12 @@ export function CvDetailScreen() {
               Download plain ATS PDF
             </button>
             <button
+              onClick={() => startEdit("cv")}
+              className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container"
+            >
+              Edit CV
+            </button>
+            <button
               onClick={handleDownloadDocx}
               className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container"
             >
@@ -234,29 +269,106 @@ export function CvDetailScreen() {
           "Download using your template" matches the layout of your uploaded CV-Template-ATS
           document (Education & Certifications, Tools & Technologies, Professional Experience,
           References) built fresh from your current profile. "Plain ATS PDF" is the simpler
-          single-column layout from the generator above.
+          single-column layout from the generator above. Your edits appear in the preview, the plain
+          ATS PDF, the .docx and the .md; the template PDF is rebuilt from your profile.
         </p>
-        <CvPreview markdown={cv.cv_content} />
+        {editing === "cv" ? (
+          <Editor
+            label="Edit your CV text"
+            hint="Plain text with # for your name, ## for sections and ### for each job or qualification. Only keep claims that are true."
+            value={draft}
+            onChange={setDraft}
+            onSave={saveEdit}
+            onCancel={() => setEditing(null)}
+            saving={savingEdit}
+            error={editError}
+          />
+        ) : (
+          <CvPreview markdown={cv.cv_content} />
+        )}
       </div>
 
       <div className="rounded-lg border border-line bg-card p-5">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold text-on-surface">Cover letter</h2>
-          <button
-            onClick={() => downloadTextFile(`cover-letter-${slug}.txt`, cv.cover_letter_content)}
-            className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container"
-          >
-            Download .txt
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() => startEdit("letter")}
+              className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container"
+            >
+              Edit
+            </button>
+            <button
+              onClick={() => downloadTextFile(`cover-letter-${slug}.txt`, cv.cover_letter_content)}
+              className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container"
+            >
+              Download .txt
+            </button>
+          </div>
         </div>
-        <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-on-surface">
-          {cv.cover_letter_content}
-        </pre>
+        {editing === "letter" ? (
+          <Editor
+            label="Edit your cover letter"
+            hint="Make it sound like you, and keep every claim true."
+            value={draft}
+            onChange={setDraft}
+            onSave={saveEdit}
+            onCancel={() => setEditing(null)}
+            saving={savingEdit}
+            error={editError}
+          />
+        ) : (
+          <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-on-surface">
+            {cv.cover_letter_content}
+          </pre>
+        )}
       </div>
 
       <button onClick={handleDelete} className="text-sm font-medium text-danger">
         Delete this CV
       </button>
+    </div>
+  );
+}
+
+function Editor(props: {
+  label: string;
+  hint: string;
+  value: string;
+  onChange: (v: string) => void;
+  onSave: () => void;
+  onCancel: () => void;
+  saving: boolean;
+  error: string | null;
+}) {
+  return (
+    <div className="mt-3">
+      <label className="block text-sm font-medium text-on-surface">
+        {props.label}
+        <textarea
+          className="input mt-1 font-mono text-sm"
+          rows={18}
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+        />
+      </label>
+      <p className="mt-1 text-xs text-on-surface-variant">{props.hint}</p>
+      {props.error && <p role="alert" className="mt-2 text-sm text-danger">{props.error}</p>}
+      <div className="mt-3 flex gap-2">
+        <button
+          onClick={props.onSave}
+          disabled={props.saving}
+          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-60"
+        >
+          {props.saving ? "Saving…" : "Save changes"}
+        </button>
+        <button
+          onClick={props.onCancel}
+          className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container"
+        >
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }

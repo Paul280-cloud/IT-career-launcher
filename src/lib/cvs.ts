@@ -84,6 +84,23 @@ export async function scoreCv(cv: TailoredCv): Promise<TailoredCv> {
   return data as TailoredCv;
 }
 
+// Saves edits to a tailored CV and/or its cover letter, then re-scores the CV text so the
+// score on the page matches what was saved.
+export async function updateCvTexts(
+  cv: TailoredCv,
+  changes: { cv_content?: string; cover_letter_content?: string }
+): Promise<TailoredCv> {
+  const { data, error } = await supabase
+    .from("tailored_cvs")
+    .update(changes)
+    .eq("id", cv.id)
+    .select()
+    .single();
+  if (error) throw error;
+  const saved = data as TailoredCv;
+  return changes.cv_content !== undefined ? scoreCv(saved) : saved;
+}
+
 export async function generateAndSaveCv(
   profileId: string,
   email: string,
