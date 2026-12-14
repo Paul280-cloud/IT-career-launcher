@@ -10,6 +10,7 @@ import {
 } from "../../lib/cvs";
 import { downloadBlob, downloadTextFile } from "../../lib/download";
 import { CvPreview } from "../../components/CvPreview";
+import { CvComparePanel } from "../../components/CvComparePanel";
 import { markdownToCvModel } from "../../lib/cvModel";
 import { downloadAtsPdf } from "../../lib/cvPdf";
 import { downloadAtsTemplatePdf } from "../../lib/cvTemplatePdf";
@@ -278,6 +279,8 @@ export function CvDetailScreen() {
           <CvPreview markdown={cv.cv_content} />
         )}
       </div>
+
+      <CvComparePanel jobId={cv.job_id} tailoredText={cv.cv_content} />
 
       <div className="rounded-lg border border-line bg-card p-5">
         <div className="flex items-center justify-between">

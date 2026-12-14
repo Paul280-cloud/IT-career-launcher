@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
 import { getProfile, listSkills, upsertProfile, upsertSkill, type Profile } from "../../lib/profile";
 import { extractTextFromFile } from "../../lib/cvImport";
 import { parseCvText, type ParsedCv, type SectionKey } from "../../lib/cvParse";
 import { errorMessage } from "../../lib/errors";
+import { deleteOriginalCv, getOriginalCv, saveOriginalCv } from "../../lib/originalCv";
 
 const SECTION_LABELS: Record<SectionKey, string> = {
   summary: "Summary",
@@ -26,6 +27,25 @@ export function ImportCvScreen() {
   const [pickLinks, setPickLinks] = useState(true);
   const [pickSummary, setPickSummary] = useState(true);
   const [pickSkills, setPickSkills] = useState<Set<string>>(new Set());
+  const [rawText, setRawText] = useState("");
+  const [fileName, setFileName] = useState("");
+  const [keepCopy, setKeepCopy] = useState(false);
+  const [savedCopy, setSavedCopy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    getOriginalCv(user.id).then((o) => setSavedCopy(o ? (o.file_name ?? "imported CV") : null)).catch(() => {});
+  }, [user]);
+
+  async function removeCopy() {
+    if (!user) return;
+    try {
+      await deleteOriginalCv(user.id);
+      setSavedCopy(null);
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't delete the saved copy."));
+    }
+  }
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -33,7 +53,10 @@ export function ImportCvScreen() {
     setError(null);
     setDone(null);
     try {
-      const result = parseCvText(await extractTextFromFile(file));
+      const text = await extractTextFromFile(file);
+      const result = parseCvText(text);
+      setRawText(text);
+      setFileName(file.name);
       setParsed(result);
       setPickSkills(new Set(result.skills));
     } catch (err) {
@@ -61,6 +84,10 @@ export function ImportCvScreen() {
       }
       if (pickSummary && !current?.summary && parsed.summary) { patch.summary = parsed.summary; added.push("summary"); }
       if (added.length) await upsertProfile(patch);
+      if (keepCopy && rawText) {
+        await saveOriginalCv(user.id, fileName, rawText);
+        setSavedCopy(fileName);
+      }
 
       const existing = new Set((await listSkills(user.id)).map((s) => s.name.toLowerCase()));
       let skillCount = 0;
@@ -115,6 +142,12 @@ export function ImportCvScreen() {
           disabled={busy}
           className="mt-2 block text-sm text-on-surface"
         />
+        {savedCopy && (
+          <p className="mt-2 text-sm text-on-surface-variant">
+            A copy of your CV text ({savedCopy}) is saved in your account for comparisons.{" "}
+            <button onClick={removeCopy} className="font-medium text-primary underline">Delete saved copy</button>
+          </p>
+        )}
         {busy && <p role="status" className="mt-2 text-sm text-on-surface-variant">Working…</p>}
         {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       </div>
@@ -179,6 +212,16 @@ export function ImportCvScreen() {
             </div>
           )}
 
+          <label className="flex items-start gap-2 text-sm text-on-surface">
+            <input type="checkbox" className="mt-1" checked={keepCopy} onChange={(e) => setKeepCopy(e.target.checked)} />
+            <span>
+              Also keep a copy of this CV's text in my account, so I can compare it with my tailored CVs.
+              <span className="block text-xs text-on-surface-variant">
+                Optional. Only you can see it, it replaces any earlier copy, and you can delete it here at any time.
+                The file itself is never uploaded.
+              </span>
+            </span>
+          </label>
           <button
             onClick={onImport}
             disabled={busy}
