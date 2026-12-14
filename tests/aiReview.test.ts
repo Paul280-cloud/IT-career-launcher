@@ -124,3 +124,39 @@ describe("client helpers", () => {
     expect(isReviewResponse(null)).toBe(false);
   });
 });
+
+describe("v3 fields: keywords, fit, qualification status", () => {
+  const JOB = "We need React and TypeScript. Docker is a plus. Based in Johannesburg, hybrid.";
+  const v3 = {
+    ...base,
+    keywords: [
+      { term: "React", kind: "essential" },
+      { term: "react", kind: "preferred" },
+      { term: "Kubernetes", kind: "essential" },
+      { term: "Docker", kind: "preferred" },
+    ],
+    fit: {
+      location: { job_value: "Johannesburg", status: "fits", note: "Same city." },
+      work_arrangement: { job_value: "hybrid", status: "weird", note: "" },
+    },
+    missing_qualifications: [{ qualification: "CompTIA A+", status: "in_progress", suggestion: "" }, { qualification: "BSc", suggestion: "" }],
+  };
+
+  it("keeps only keywords that appear in the job text, without duplicates", () => {
+    const r = validateReview(JSON.stringify(v3), CANDIDATE, JOB)!;
+    expect(r.keywords.map((k) => k.term)).toEqual(["React", "Docker"]);
+    expect(r.keywords[1].kind).toBe("preferred");
+  });
+
+  it("parses fit, defaulting unknown or missing values to unknown", () => {
+    const r = validateReview(JSON.stringify(v3), CANDIDATE, JOB)!;
+    expect(r.fit.location.status).toBe("fits");
+    expect(r.fit.workArrangement.status).toBe("unknown");
+    expect(r.fit.seniority.status).toBe("unknown");
+  });
+
+  it("reads qualification status, defaulting to missing", () => {
+    const r = validateReview(JSON.stringify(v3), CANDIDATE, JOB)!;
+    expect(r.missingQualifications.map((m) => m.status)).toEqual(["in_progress", "missing"]);
+  });
+});

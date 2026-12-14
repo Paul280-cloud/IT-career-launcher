@@ -6,7 +6,8 @@ import {
   type Requirement,
   type Review,
 } from "../lib/aiReview";
-import { getCandidateCorpus } from "../lib/profile";
+import { getCandidateForAi } from "../lib/profile";
+import { computeMatchBreakdown } from "../lib/matchBreakdown";
 
 const STATUS_LABEL: Record<Requirement["status"], { icon: string; text: string; cls: string }> = {
   demonstrated: { icon: "✓", text: "Shown on your profile", cls: "text-green-700 dark:text-green-400" },
@@ -38,6 +39,44 @@ function Requirements({ title, items }: { title: string; items: Requirement[] })
   );
 }
 
+function MatchBreakdownView({ review }: { review: Review }) {
+  const b = computeMatchBreakdown(review);
+  return (
+    <div>
+      <h3 className="font-medium">
+        Match breakdown{b.overall !== null ? `: ${b.overall}/100` : ""}
+      </h3>
+      <ul className="mt-1 space-y-1 text-on-surface-variant">
+        {b.criteria.map((c) => (
+          <li key={c.key}>
+            <span className="font-medium text-on-surface">{c.label}</span>{" "}
+            {c.score === null ? "(not scored)" : `${c.score}/100`} · weight {c.weight}%. {c.explanation}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-on-surface-variant">
+        {b.formula} This is how well your profile matches the posting. It is not your chance of an interview.
+      </p>
+    </div>
+  );
+}
+
+function KeywordChips({ review }: { review: Review }) {
+  if (review.keywords.length === 0) return null;
+  return (
+    <div>
+      <h3 className="font-medium">Keywords in this posting</h3>
+      <ul className="mt-1 flex flex-wrap gap-2">
+        {review.keywords.map((k, i) => (
+          <li key={i} className="rounded border border-line px-2 py-0.5 text-xs text-on-surface-variant">
+            {k.term} <span className="opacity-70">({k.kind})</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function AiReviewCard({ jobId, jobText, userId }: { jobId: string; jobText: string; userId: string }) {
   const [review, setReview] = useState<Review | null>(null);
   const [createdAt, setCreatedAt] = useState<string | null>(null);
@@ -62,7 +101,7 @@ export function AiReviewCard({ jobId, jobText, userId }: { jobId: string; jobTex
     setError(null);
     setNotEnabled(null);
     try {
-      const candidate = await getCandidateCorpus(userId);
+      const candidate = await getCandidateForAi(userId);
       const res = await requestRecruiterReview({ jobId, job: jobText, candidate, refresh });
       if (res.mode === "mock") {
         setNotEnabled(res.message ?? "AI review isn't switched on yet.");
@@ -117,8 +156,10 @@ export function AiReviewCard({ jobId, jobText, userId }: { jobId: string; jobTex
               {review.entryLevel.note}
             </p>
           )}
+          <MatchBreakdownView review={review} />
           <Requirements title="Essential requirements" items={review.essential} />
           <Requirements title="Preferred requirements" items={review.preferred} />
+          <KeywordChips review={review} />
           {review.transferable.length > 0 && (
             <div>
               <h3 className="font-medium">Transferable skills you already have</h3>
@@ -138,6 +179,7 @@ export function AiReviewCard({ jobId, jobText, userId }: { jobId: string; jobTex
                 {review.missingQualifications.map((m, i) => (
                   <li key={i}>
                     <span className="text-on-surface">{m.qualification}</span>
+                    {m.status === "in_progress" ? " (in progress)" : ""}
                     {m.suggestion ? ` — ${m.suggestion}` : ""}
                   </li>
                 ))}

@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
       reachedAi = true;
       tokensIn = (tokensIn ?? 0) + (out.tokensIn ?? 0);
       tokensOut = (tokensOut ?? 0) + (out.tokensOut ?? 0);
-      review = out.truncated ? null : validateReview(out.text, visibleCandidate);
+      review = out.truncated ? null : validateReview(out.text, visibleCandidate, job.slice(0, MAX_JOB_CHARS));
       if (!review) {
         // Diagnostic only: no profile or job text is logged.
         console.error("AI reply rejected", {
