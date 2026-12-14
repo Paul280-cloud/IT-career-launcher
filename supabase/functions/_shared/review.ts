@@ -41,7 +41,7 @@ export type ReviewResponse = {
   message?: string;
 };
 
-export const PROMPT_VERSION = "v2";
+export const PROMPT_VERSION = "v2.1";
 export const MAX_JOB_CHARS = 12000;
 export const MAX_CANDIDATE_CHARS = 12000;
 export const DEFAULT_DAILY_LIMIT = 20;
@@ -75,7 +75,10 @@ Reply with JSON only, no other text, in exactly this shape:
   "improvements": [{"action": string, "why": string, "priority": 1 | 2 | 3}],
   "notes": string
 }
-Use at most 10 items in each list.`;
+Use at most 6 items in each list, and keep every string under 250 characters.`;
+
+export const RETRY_NOTE =
+  "\n\nYour previous reply was cut off or was not valid JSON. Reply again with JSON only, at most 5 items per list, and every string under 150 characters.";
 
 export function buildUserPrompt(job: string, candidate: string): string {
   return `JOB:\n<<<\n${job.slice(0, MAX_JOB_CHARS)}\n>>>\n\nCANDIDATE:\n<<<\n${candidate.slice(0, MAX_CANDIDATE_CHARS)}\n>>>`;

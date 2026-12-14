@@ -23,7 +23,7 @@ class AnthropicProvider implements AiProvider {
       },
       body: JSON.stringify({
         model: this.model,
-        max_tokens: 3000,
+        max_tokens: 6000,
         system,
         messages: [{ role: "user", content: user }],
       }),
