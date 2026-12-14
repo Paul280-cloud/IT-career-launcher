@@ -207,6 +207,32 @@ export const deleteSkill = (id: string) => deleteRow("skills", id);
 export const deleteCertification = (id: string) => deleteRow("certifications", id);
 export const deleteProject = (id: string) => deleteRow("projects", id);
 
+// Adds the candidate's job preferences to the profile text, so the AI can judge location,
+// work-arrangement and availability fit. Work authorisation is left out if they chose
+// "prefer not to say".
+export function buildAiCandidateText(profile: Profile | null, corpus: string): string {
+  if (!profile) return corpus;
+  const lines: string[] = [];
+  if (profile.location?.trim()) lines.push(`Location: ${profile.location.trim()}`);
+  if (profile.preferred_locations?.trim()) lines.push(`Preferred locations: ${profile.preferred_locations.trim()}`);
+  const arrangement = optionLabel(WORK_ARRANGEMENT_OPTIONS, profile.work_arrangement);
+  if (arrangement) lines.push(`Work arrangement preference: ${arrangement}`);
+  const availability = optionLabel(AVAILABILITY_OPTIONS, profile.availability);
+  if (availability) {
+    lines.push(`Availability: ${availability}${profile.availability === "from_date" && profile.available_from ? ` (${profile.available_from})` : ""}`);
+  }
+  if (profile.work_authorisation && profile.work_authorisation !== "prefer_not_to_say") {
+    const auth = optionLabel(WORK_AUTHORISATION_OPTIONS, profile.work_authorisation);
+    if (auth) lines.push(`Work authorisation: ${auth}`);
+  }
+  return lines.length ? `${corpus}\n${lines.join("\n")}` : corpus;
+}
+
+export async function getCandidateForAi(profileId: string): Promise<string> {
+  const [profile, corpus] = await Promise.all([getProfile(profileId), getCandidateCorpus(profileId)]);
+  return buildAiCandidateText(profile, corpus);
+}
+
 // Pulls together everything on a candidate's profile into one block of text, for
 // comparing against a job posting's text (fit scoring) or building a tailored CV
 // later. Never invents anything — it's a plain concatenation of what the candidate

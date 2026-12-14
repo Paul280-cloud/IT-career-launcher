@@ -1,7 +1,7 @@
 import { supabase } from "./supabase";
 import type { AiErrorCode, Review, ReviewResponse } from "../../supabase/functions/_shared/review";
 
-export type { AiErrorCode, Requirement, Review, ReviewResponse } from "../../supabase/functions/_shared/review";
+export type { AiErrorCode, FitStatus, Keyword, Requirement, Review, ReviewResponse } from "../../supabase/functions/_shared/review";
 
 // An error with a message that is safe and clear to show the user.
 export class AiReviewError extends Error {
@@ -43,6 +43,21 @@ export function isReview(v: unknown): v is Review {
   );
 }
 
+// Reviews saved before the keyword and fit fields existed lack them; fill in safe defaults.
+export function withDefaults(r: Review): Review {
+  const unknown = { jobValue: null, status: "unknown" as const, note: "" };
+  return {
+    ...r,
+    keywords: Array.isArray(r.keywords) ? r.keywords : [],
+    fit: {
+      location: r.fit?.location ?? unknown,
+      workArrangement: r.fit?.workArrangement ?? unknown,
+      seniority: r.fit?.seniority ?? unknown,
+    },
+    missingQualifications: r.missingQualifications.map((m) => ({ ...m, status: m.status ?? "missing" })),
+  };
+}
+
 export function isReviewResponse(v: unknown): v is ReviewResponse {
   if (!v || typeof v !== "object") return false;
   const r = v as Record<string, unknown>;
@@ -76,7 +91,7 @@ export async function requestRecruiterReview(input: {
     throw new AiReviewError(friendlyAiError(code, message), (code as AiErrorCode) ?? "network");
   }
   if (!isReviewResponse(data)) throw new AiReviewError("The AI review service sent an unexpected reply.", "unknown");
-  return data;
+  return data.review ? { ...data, review: withDefaults(data.review) } : data;
 }
 
 // The most recent saved review for a job, so it shows without another (paid) call.
@@ -89,5 +104,5 @@ export async function getStoredReview(jobId: string): Promise<{ review: Review; 
     .limit(1);
   if (error || !data || data.length === 0) return null;
   const row = data[0] as { review: unknown; created_at: string };
-  return isReview(row.review) ? { review: row.review, createdAt: row.created_at } : null;
+  return isReview(row.review) ? { review: withDefaults(row.review), createdAt: row.created_at } : null;
 }

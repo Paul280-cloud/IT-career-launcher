@@ -9,6 +9,9 @@ import {
 import type { CandidateProfileBundle } from "../../lib/cvGenerator";
 import { optimise, type ReviewItem } from "../../lib/optimiser";
 import { errorMessage } from "../../lib/errors";
+import { getStoredReview, type Review } from "../../lib/aiReview";
+import { computeFitScore } from "../../lib/fitScore";
+import { planKeywords, type KeywordAdvice } from "../../lib/keywordPlan";
 
 function tone(score: number | null): string {
   if (score === null) return "text-on-surface-variant";
@@ -55,6 +58,35 @@ export function OptimiserScreen() {
     () => cvs.filter((c) => c.job_id === jobId).sort((a, b) => b.generated_at.localeCompare(a.generated_at))[0] ?? null,
     [cvs, jobId]
   );
+  const [storedReview, setStoredReview] = useState<Review | null>(null);
+  useEffect(() => {
+    let live = true;
+    setStoredReview(null);
+    if (jobId) getStoredReview(jobId).then((r) => { if (live) setStoredReview(r?.review ?? null); }).catch(() => {});
+    return () => { live = false; };
+  }, [jobId]);
+
+  const keywordAdvice = useMemo<KeywordAdvice[] | null>(() => {
+    if (!job || !bundle) return null;
+    let keywords: Array<{ term: string; kind: "essential" | "preferred" | "general" }> = storedReview?.keywords ?? [];
+    if (keywords.length === 0) {
+      // No AI review yet: fall back to the fixed skill vocabulary the rule-based fit score uses.
+      const corpusText = bundle.skills.map((x) => x.name).join(", ");
+      const fit = computeFitScore(corpusText, job.raw_description);
+      keywords = [...fit.matchedSkills, ...fit.missingSkills].map((term) => ({ term, kind: "general" as const }));
+    }
+    if (keywords.length === 0) return null;
+    return planKeywords({
+      keywords,
+      cvText: cv?.cv_content ?? "",
+      skills: bundle.skills.map((x) => x.name),
+      evidenceItems: [
+        ...bundle.work.map((w) => `${w.job_title} ${w.employer} ${w.description ?? ""}`),
+        ...bundle.projects.map((x) => `${x.name} ${x.description ?? ""}`),
+      ],
+    });
+  }, [job, bundle, cv, storedReview]);
+
   const result = useMemo(() => {
     if (!job || !bundle) return null;
     return optimise({
@@ -145,6 +177,31 @@ export function OptimiserScreen() {
                   )}
                 </section>
               </div>
+
+              {keywordAdvice && (
+                <section className="rounded-lg border border-line bg-card p-5">
+                  <h2 className="font-semibold text-on-surface">Keyword placement</h2>
+                  <p className="mt-1 text-xs text-on-surface-variant">
+                    {storedReview && storedReview.keywords.length > 0
+                      ? "Keywords come from the posting (checked against its text)."
+                      : "No AI review saved for this job, so this uses the built-in skill list. Run the AI review for more."}
+                    {!cv && " Generate a tailored CV to check which keywords it already contains."}
+                  </p>
+                  <ul className="mt-3 space-y-2 text-sm">
+                    {keywordAdvice.map((k) => (
+                      <li key={k.term} className="text-on-surface">
+                        <span aria-hidden="true">{k.state === "on_cv" ? "✓" : "•"}</span>{" "}
+                        <span className="font-medium">{k.term}</span>{" "}
+                        <span className="text-xs text-on-surface-variant">({k.kind})</span>
+                        <span className="block pl-4 text-on-surface-variant">
+                          {k.advice}
+                          {k.snippet && <> From your profile: “{k.snippet}”</>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               <section className="rounded-lg border border-line bg-card p-5">
                 <h2 className="font-semibold text-on-surface">Action plan</h2>

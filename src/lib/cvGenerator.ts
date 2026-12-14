@@ -70,7 +70,15 @@ function sortWorkByRecency(work: WorkExperience[]): WorkExperience[] {
 
 export function generateTailoredCv(bundle: CandidateProfileBundle, job: JobContext): GeneratedCv {
   const { profile, email, education, work, certifications, projects } = bundle;
-  const skills = sortSkillsByRelevance(bundle.skills, job.matchedSkills);
+  // Drop skills listed twice (same name, ignoring case), keeping the first.
+  const seenSkills = new Set<string>();
+  const uniqueSkills = bundle.skills.filter((sk) => {
+    const key = sk.name.trim().toLowerCase();
+    if (!key || seenSkills.has(key)) return false;
+    seenSkills.add(key);
+    return true;
+  });
+  const skills = sortSkillsByRelevance(uniqueSkills, job.matchedSkills);
   const sortedWork = sortWorkByRecency(work);
 
   const contactLine = [email, profile.phone, profile.location].filter(Boolean).join(" | ");
