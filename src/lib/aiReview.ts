@@ -1,27 +1,93 @@
 import { supabase } from "./supabase";
-import type { ReviewResponse } from "../../supabase/functions/_shared/review";
+import type { AiErrorCode, Review, ReviewResponse } from "../../supabase/functions/_shared/review";
 
-export type { Review, ReviewResponse } from "../../supabase/functions/_shared/review";
+export type { AiErrorCode, Requirement, Review, ReviewResponse } from "../../supabase/functions/_shared/review";
 
-// Checks a server reply has the shape the UI relies on.
+// An error with a message that is safe and clear to show the user.
+export class AiReviewError extends Error {
+  code: AiErrorCode | "network" | "unknown";
+  constructor(message: string, code: AiErrorCode | "network" | "unknown") {
+    super(message);
+    this.code = code;
+  }
+}
+
+export function friendlyAiError(code: string | undefined, serverMessage?: string): string {
+  switch (code) {
+    case "rate_limited":
+      return serverMessage || "You've used today's AI reviews. Try again tomorrow.";
+    case "ai_unavailable":
+      return "The AI service is busy or unavailable right now. Please try again in a moment.";
+    case "bad_output":
+      return "The AI gave an answer we couldn't use. Please try again.";
+    case "storage_unavailable":
+      return "AI reviews aren't fully set up yet (the database update may be missing).";
+    case "invalid_input":
+      return serverMessage || "This job or your profile doesn't have enough text to review yet.";
+    default:
+      return "Couldn't reach the AI review service. Check your connection and try again.";
+  }
+}
+
+const isArr = (v: unknown) => Array.isArray(v);
+
+// Checks stored or received data has the shape the UI relies on.
+export function isReview(v: unknown): v is Review {
+  if (!v || typeof v !== "object") return false;
+  const r = v as Record<string, unknown>;
+  return (
+    typeof r.summary === "string" &&
+    isArr(r.essential) && isArr(r.preferred) && isArr(r.transferable) &&
+    isArr(r.missingQualifications) && isArr(r.rejectionReasons) && isArr(r.improvements) &&
+    !!r.entryLevel && typeof r.entryLevel === "object"
+  );
+}
+
 export function isReviewResponse(v: unknown): v is ReviewResponse {
   if (!v || typeof v !== "object") return false;
   const r = v as Record<string, unknown>;
   if (r.mode !== "mock" && r.mode !== "live") return false;
   if (r.review === null) return true;
-  const rev = r.review as Record<string, unknown> | undefined;
-  return !!rev && typeof rev.summary === "string" && Array.isArray(rev.strengths) && Array.isArray(rev.gaps);
+  return isReview(r.review);
 }
 
-export async function requestRecruiterReview(job: string, candidate: string): Promise<ReviewResponse> {
+export async function requestRecruiterReview(input: {
+  jobId: string;
+  job: string;
+  candidate: string;
+  refresh?: boolean;
+}): Promise<ReviewResponse> {
   const { data, error } = await supabase.functions.invoke("recruiter-review", {
-    body: { job, candidate },
+    body: { job_id: input.jobId, job: input.job, candidate: input.candidate, refresh: input.refresh === true },
   });
   if (error) {
-    throw new Error(
-      "Couldn't reach the AI review service. If this is your first time, the server function may not be deployed yet."
-    );
+    let code: string | undefined;
+    let message: string | undefined;
+    const ctx = (error as { context?: unknown }).context;
+    if (typeof Response !== "undefined" && ctx instanceof Response) {
+      try {
+        const body = await ctx.clone().json();
+        code = typeof body?.code === "string" ? body.code : undefined;
+        message = typeof body?.error === "string" ? body.error : undefined;
+      } catch {
+        /* no readable body */
+      }
+    }
+    throw new AiReviewError(friendlyAiError(code, message), (code as AiErrorCode) ?? "network");
   }
-  if (!isReviewResponse(data)) throw new Error("The AI review service sent an unexpected reply.");
+  if (!isReviewResponse(data)) throw new AiReviewError("The AI review service sent an unexpected reply.", "unknown");
   return data;
+}
+
+// The most recent saved review for a job, so it shows without another (paid) call.
+export async function getStoredReview(jobId: string): Promise<{ review: Review; createdAt: string } | null> {
+  const { data, error } = await supabase
+    .from("ai_reviews")
+    .select("review, created_at")
+    .eq("job_id", jobId)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error || !data || data.length === 0) return null;
+  const row = data[0] as { review: unknown; created_at: string };
+  return isReview(row.review) ? { review: row.review, createdAt: row.created_at } : null;
 }
