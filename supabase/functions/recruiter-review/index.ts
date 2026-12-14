@@ -11,6 +11,7 @@ import {
   MAX_CANDIDATE_CHARS,
   MAX_JOB_CHARS,
   PROMPT_VERSION,
+  RETRY_NOTE,
   SYSTEM_PROMPT,
   validateReview,
   type AiErrorCode,
@@ -108,11 +109,21 @@ Deno.serve(async (req) => {
   // One automatic retry if the reply can't be used (cut off, or not valid JSON).
   for (let attempt = 0; attempt < 2 && !review; attempt++) {
     try {
-      const out = await provider.complete(SYSTEM_PROMPT, prompt);
+      const out = await provider.complete(SYSTEM_PROMPT, attempt === 0 ? prompt : prompt + RETRY_NOTE);
       reachedAi = true;
       tokensIn = (tokensIn ?? 0) + (out.tokensIn ?? 0);
       tokensOut = (tokensOut ?? 0) + (out.tokensOut ?? 0);
       review = out.truncated ? null : validateReview(out.text, visibleCandidate);
+      if (!review) {
+        // Diagnostic only: no profile or job text is logged.
+        console.error("AI reply rejected", {
+          attempt,
+          truncated: out.truncated,
+          replyChars: out.text.length,
+          tokensOut: out.tokensOut,
+          startsWithBrace: out.text.trimStart().startsWith("{"),
+        });
+      }
     } catch (err) {
       console.error("AI provider error:", err instanceof Error ? err.message : "unknown");
       if (attempt === 1 || !reachedAi) {
