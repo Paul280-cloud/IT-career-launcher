@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { generateTailoredCv, type CandidateProfileBundle, type JobContext } from "./cvGenerator";
+import { generateTailoredCv } from "./cvGenerator";
 import { getJob, type Job } from "./jobs";
 import { computeFitScore } from "./fitScore";
 import {
@@ -173,47 +173,4 @@ export async function getCv(cvId: string): Promise<TailoredCvWithJob | null> {
 export async function deleteCv(cvId: string): Promise<void> {
   const { error } = await supabase.from("tailored_cvs").delete().eq("id", cvId);
   if (error) throw error;
-}
-
-// Rebuilds the full profile bundle + job context behind a saved tailored CV, for
-// generating the exact-template PDF (which needs structured data, not the
-// markdown snapshot).
-export async function getTemplateDataForCv(
-  cv: TailoredCv,
-  email: string
-): Promise<{ bundle: CandidateProfileBundle; jobContext: JobContext | null }> {
-  const [profile, education, work, skills, certifications, projects, job] = await Promise.all([
-    getProfile(cv.profile_id),
-    listEducation(cv.profile_id),
-    listWorkExperience(cv.profile_id),
-    listSkills(cv.profile_id),
-    listCertifications(cv.profile_id),
-    listProjects(cv.profile_id),
-    getJob(cv.job_id),
-  ]);
-
-  if (!profile) {
-    throw new Error("Your profile could not be found.");
-  }
-
-  const bundle: CandidateProfileBundle = {
-    profile,
-    email,
-    education,
-    work,
-    skills,
-    certifications,
-    projects,
-  };
-
-  const jobContext: JobContext | null = job
-    ? {
-        title: job.title,
-        companyName: job.company_name,
-        matchedSkills: job.fit_score_matched_skills,
-        missingSkills: job.fit_score_missing_skills,
-      }
-    : null;
-
-  return { bundle, jobContext };
 }

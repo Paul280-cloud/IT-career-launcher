@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   deleteCv,
   getCv,
-  getTemplateDataForCv,
   scoreCv,
   updateCvTexts,
   verdictFor,
@@ -14,13 +13,11 @@ import { CvPreview } from "../../components/CvPreview";
 import { markdownToCvModel } from "../../lib/cvModel";
 import { downloadAtsPdf } from "../../lib/cvPdf";
 import { downloadAtsTemplatePdf } from "../../lib/cvTemplatePdf";
-import { useAuth } from "../../context/useAuth";
 import { errorMessage } from "../../lib/errors";
 
 export function CvDetailScreen() {
   const { cvId } = useParams<{ cvId: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [cv, setCv] = useState<TailoredCvWithJob | null>(null);
   const [loading, setLoading] = useState(true);
   const [generatingTemplatePdf, setGeneratingTemplatePdf] = useState(false);
@@ -42,18 +39,13 @@ export function CvDetailScreen() {
   }, [cvId]);
 
   async function handleDownloadTemplatePdf() {
-    if (!cv || !user?.email) return;
+    if (!cv) return;
     setGeneratingTemplatePdf(true);
     setTemplatePdfError(null);
     try {
-      const { bundle, jobContext } = await getTemplateDataForCv(cv, user.email);
-      downloadAtsTemplatePdf(bundle, jobContext, `cv-template-${slug}.pdf`);
+      downloadAtsTemplatePdf(markdownToCvModel(cv.cv_content), `cv-template-${slug}.pdf`);
     } catch (err) {
-      setTemplatePdfError(
-        err && typeof err === "object" && "message" in err
-          ? String((err as { message: unknown }).message)
-          : "Something went wrong building this PDF — please try again."
-      );
+      setTemplatePdfError(errorMessage(err, "Something went wrong building this PDF. Please try again."));
     } finally {
       setGeneratingTemplatePdf(false);
     }
@@ -268,9 +260,8 @@ export function CvDetailScreen() {
         <p className="mt-2 text-xs text-on-surface-variant">
           "Download using your template" matches the layout of your uploaded CV-Template-ATS
           document (Education & Certifications, Tools & Technologies, Professional Experience,
-          References) built fresh from your current profile. "Plain ATS PDF" is the simpler
-          single-column layout from the generator above. Your edits appear in the preview, the plain
-          ATS PDF, the .docx and the .md; the template PDF is rebuilt from your profile.
+          References). "Plain ATS PDF" is the simpler single-column layout. Every download, the
+          preview and the .docx are built from the same saved CV text, so your edits appear in all of them.
         </p>
         {editing === "cv" ? (
           <Editor
