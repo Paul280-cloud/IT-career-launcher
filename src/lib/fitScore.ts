@@ -31,7 +31,7 @@ const SKILL_VOCABULARY = [
   "github", "gitlab", "linux", "windows server",
   // Productivity / business tools
   "jira", "figma", "excel", "powerpoint", "sharepoint", "servicenow", "power bi", "tableau",
-  "microsoft office", "confluence", "teams",
+  "microsoft office", "confluence", "microsoft teams",
   // Testing
   "jest", "vitest", "cypress", "selenium", "unit testing", "qa",
   // IT support / networking

@@ -17,6 +17,7 @@ export type ReviewItem = { label: string; status: "ok" | "warn" | "fail"; detail
 export type OptimiserResult = {
   scorecard: ScoreItem[];
   ats: { score: number; checks: AtsCheck[] };
+  matchedSkills: string[];
   mandatoryMissing: string[];
   preferredMissing: string[];
   shortlistReasons: string[];
@@ -237,5 +238,5 @@ export function optimise(input: OptimiserInput): OptimiserResult {
       : { label: "No obvious inconsistencies", status: "ok", detail: "Dates on your profile are in a sensible order." },
   ];
 
-  return { scorecard, ats: { score: atsScore, checks }, mandatoryMissing: mandatory, preferredMissing: preferred, shortlistReasons, rejectionRisks, actions, finalReview };
+  return { scorecard, ats: { score: atsScore, checks }, matchedSkills: fit.matchedSkills, mandatoryMissing: mandatory, preferredMissing: preferred, shortlistReasons, rejectionRisks, actions, finalReview };
 }
