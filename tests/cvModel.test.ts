@@ -47,7 +47,7 @@ describe("detectCvFileKind", () => {
   });
 });
 
-import { markdownToCvModel } from "../src/lib/cvModel";
+import { markdownToCvModel, splitOutsideParens } from "../src/lib/cvModel";
 import { generateTailoredCv } from "../src/lib/cvGenerator";
 
 describe("markdownToCvModel", () => {
@@ -65,5 +65,22 @@ describe("markdownToCvModel", () => {
   it("carries user edits into the model", () => {
     const edited = markdownToCvModel(md.replace("Grad.", "Final-year IT student."));
     expect(edited.summary).toBe("Final-year IT student.");
+  });
+});
+
+describe("skills containing commas", () => {
+  it("keeps 'Supabase (Postgres, Auth, RLS)' in one piece", () => {
+    expect(splitOutsideParens("React, Supabase (Postgres, Auth, RLS), Git")).toEqual([
+      "React",
+      "Supabase (Postgres, Auth, RLS)",
+      "Git",
+    ]);
+  });
+  it("reads such skills back from CV text and removes exact duplicates", () => {
+    const m = markdownToCvModel("# A\n## Skills\n**React**, Supabase (Postgres, Auth, RLS), HTML & CSS, html & css, Git");
+    expect(m.skills).toEqual(["React", "Supabase (Postgres, Auth, RLS)", "HTML & CSS", "Git"]);
+  });
+  it("copes with unbalanced brackets", () => {
+    expect(splitOutsideParens("a), b, c")).toEqual(["a)", "b", "c"]);
   });
 });

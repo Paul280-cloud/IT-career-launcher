@@ -70,6 +70,26 @@ export function buildCvModel(bundle: CandidateProfileBundle, job: JobContext | n
 
 const plain = (parts: Array<{ text: string }>) => parts.map((p) => p.text).join("").trim();
 
+// Splits "React, Supabase (Postgres, Auth, RLS), Git" at the commas that are NOT inside
+// brackets, so a skill like "Supabase (Postgres, Auth, RLS)" stays in one piece.
+export function splitOutsideParens(text: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of text) {
+    if (ch === "(" || ch === "[") depth++;
+    else if ((ch === ")" || ch === "]") && depth > 0) depth--;
+    if (ch === "," && depth === 0) {
+      out.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  out.push(current);
+  return out.map((x) => x.trim()).filter(Boolean);
+}
+
 export function markdownToCvModel(md: string): CvModel {
   const blocks = parseCvMarkdown(md);
   const model: CvModel = {
@@ -102,7 +122,9 @@ export function markdownToCvModel(md: string): CvModel {
     } else if (section.startsWith("summary")) {
       summaryLines.push(text);
     } else if (section.startsWith("skill")) {
-      model.skills.push(...text.split(",").map((s) => s.trim()).filter(Boolean));
+      for (const skill of splitOutsideParens(text)) {
+        if (!model.skills.some((k) => k.toLowerCase() === skill.toLowerCase())) model.skills.push(skill);
+      }
     } else if (section.startsWith("certification") && b.kind === "li") {
       model.certifications.push(text);
     } else if (entry) {
