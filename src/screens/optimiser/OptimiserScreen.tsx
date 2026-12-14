@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
 import { listJobs, type Job } from "../../lib/jobs";
-import { listCvs, type TailoredCvWithJob } from "../../lib/cvs";
+import { generateAndSaveCv, listCvs, type TailoredCvWithJob } from "../../lib/cvs";
 import {
   getProfile, listCertifications, listEducation, listProjects, listSkills, listWorkExperience,
 } from "../../lib/profile";
@@ -12,6 +12,8 @@ import { errorMessage } from "../../lib/errors";
 import { getStoredReview, type Review } from "../../lib/aiReview";
 import { computeFitScore } from "../../lib/fitScore";
 import { planKeywords, type KeywordAdvice } from "../../lib/keywordPlan";
+import { buildFirstImpression } from "../../lib/firstImpression";
+import { compareSnapshots, listRuns, saveRun, snapshotOf, type OptimiserRun } from "../../lib/optimiserRuns";
 
 function tone(score: number | null): string {
   if (score === null) return "text-on-surface-variant";
@@ -96,6 +98,57 @@ export function OptimiserScreen() {
     });
   }, [job, bundle, cv]);
 
+  const [runs, setRuns] = useState<OptimiserRun[]>([]);
+  const [busyAction, setBusyAction] = useState<"save" | "regen" | null>(null);
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    setRuns([]);
+    if (jobId) listRuns(jobId).then((r) => { if (live) setRuns(r); }).catch(() => {});
+    return () => { live = false; };
+  }, [jobId]);
+
+  const snapshot = useMemo(() => (result ? snapshotOf(result) : null), [result]);
+  const comparison = useMemo(
+    () => (snapshot && runs[0] ? compareSnapshots(runs[0], snapshot) : null),
+    [snapshot, runs]
+  );
+  const impression = useMemo(
+    () => (result && bundle ? buildFirstImpression({ bundle, result, matchedSkills: result.matchedSkills, review: storedReview }) : null),
+    [result, bundle, storedReview]
+  );
+
+  async function onSaveSnapshot() {
+    if (!user || !snapshot) return;
+    setBusyAction("save");
+    setActionMsg(null);
+    try {
+      await saveRun(user.id, jobId, cv?.id ?? null, snapshot);
+      setRuns(await listRuns(jobId));
+      setActionMsg("Snapshot saved. Change something, then come back to see what improved.");
+    } catch (err) {
+      setActionMsg(errorMessage(err, "Couldn't save the snapshot."));
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function onRegenerate() {
+    if (!user?.email || !job) return;
+    setBusyAction("regen");
+    setActionMsg(null);
+    try {
+      await generateAndSaveCv(user.id, user.email, job);
+      setCvs(await listCvs(user.id));
+      setActionMsg("New tailored CV generated from your current profile. Your earlier CV versions are kept.");
+    } catch (err) {
+      setActionMsg(errorMessage(err, "Couldn't generate the CV."));
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   if (loading) return <p className="text-on-surface-variant">Loading…</p>;
 
   return (
@@ -132,6 +185,35 @@ export function OptimiserScreen() {
 
           {result && (
             <>
+              {impression && (
+                <section className="rounded-lg border border-line bg-card p-5">
+                  <h2 className="font-semibold text-on-surface">Recruiter first impression</h2>
+                  <p className="mt-1 text-sm text-on-surface">{impression.headline}</p>
+                  <div className="mt-3 grid gap-4 md:grid-cols-2">
+                    <div>
+                      <h3 className="text-sm font-medium text-on-surface">What stands out</h3>
+                      {impression.standsOut.length ? (
+                        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-on-surface-variant">
+                          {impression.standsOut.map((t, i) => <li key={i}>{t}</li>)}
+                        </ul>
+                      ) : <p className="mt-1 text-sm text-on-surface-variant">Nothing strong yet.</p>}
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-medium text-on-surface">What raises questions</h3>
+                      {impression.raisesQuestions.length ? (
+                        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-on-surface-variant">
+                          {impression.raisesQuestions.map((t, i) => <li key={i}>{t}</li>)}
+                        </ul>
+                      ) : <p className="mt-1 text-sm text-on-surface-variant">Nothing major.</p>}
+                    </div>
+                  </div>
+                  <p className="mt-3 text-xs text-on-surface-variant">
+                    Built only from your profile{storedReview ? ", this job's AI review" : ""} and CV. It describes what a
+                    reader would notice. It does not predict a decision.
+                  </p>
+                </section>
+              )}
+
               <section className="rounded-lg border border-line bg-card p-5">
                 <h2 className="font-semibold text-on-surface">Recruiter scorecard</h2>
                 <ul className="mt-3 divide-y divide-line">
@@ -219,6 +301,61 @@ export function OptimiserScreen() {
                 )}
                 <p className="mt-3 text-xs text-on-surface-variant">
                   Only add a skill to your profile once it's true. We never suggest claiming something you haven't done.
+                </p>
+              </section>
+
+              <section className="rounded-lg border border-line bg-card p-5">
+                <h2 className="font-semibold text-on-surface">Improve and compare</h2>
+                <p className="mt-1 text-sm text-on-surface-variant">
+                  Save a snapshot now, fix things on your profile, regenerate the CV, then reload this page to see
+                  what changed. Regenerating makes a new CV from your current profile and keeps older versions.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button onClick={onSaveSnapshot} disabled={busyAction !== null}
+                    className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container disabled:opacity-60">
+                    {busyAction === "save" ? "Saving…" : "Save snapshot of this check"}
+                  </button>
+                  <button onClick={onRegenerate} disabled={busyAction !== null}
+                    className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container disabled:opacity-60">
+                    {busyAction === "regen" ? "Generating…" : cv ? "Regenerate tailored CV" : "Generate tailored CV"}
+                  </button>
+                  <Link to="/profile" className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container">
+                    Edit profile
+                  </Link>
+                </div>
+                {actionMsg && <p role="status" className="mt-2 text-sm text-on-surface">{actionMsg}</p>}
+
+                {comparison && runs[0] ? (
+                  <div className="mt-4 text-sm">
+                    <h3 className="font-medium text-on-surface">
+                      Compared with your snapshot from {new Date(runs[0].created_at).toLocaleString()}
+                    </h3>
+                    <ul className="mt-1 space-y-1 text-on-surface-variant">
+                      {comparison.scoreChanges.map((c) => (
+                        <li key={c.name}>
+                          <span className="text-on-surface">{c.name}</span>: {c.before ?? "n/a"} → {c.after ?? "n/a"}
+                          {c.change !== null && c.change !== 0 && ` (${c.change > 0 ? "+" : ""}${c.change})`}
+                        </li>
+                      ))}
+                    </ul>
+                    {comparison.resolved.length > 0 && (
+                      <p className="mt-2 text-on-surface"><strong>Resolved:</strong> {comparison.resolved.join("; ")}.</p>
+                    )}
+                    {comparison.stillOpen.length > 0 && (
+                      <p className="mt-1 text-on-surface-variant"><strong className="text-on-surface">Still open:</strong> {comparison.stillOpen.join("; ")}.</p>
+                    )}
+                    {comparison.newlyFound.length > 0 && (
+                      <p className="mt-1 text-on-surface-variant"><strong className="text-on-surface">New:</strong> {comparison.newlyFound.join("; ")}.</p>
+                    )}
+                    {comparison.resolved.length === 0 && comparison.newlyFound.length === 0 && comparison.scoreChanges.every((c) => !c.change) && (
+                      <p className="mt-2 text-on-surface-variant">Nothing has changed since that snapshot.</p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-on-surface-variant">No snapshot saved for this job yet.</p>
+                )}
+                <p className="mt-3 text-xs text-on-surface-variant">
+                  Scores are checklist results, not interview chances. A higher score means more of the checks pass.
                 </p>
               </section>
 
