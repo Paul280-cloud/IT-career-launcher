@@ -179,3 +179,19 @@ For every phase I will report: files changed, features implemented, tests comple
 ## 6. What I will not claim
 - A feature "works" only when it has passed tests you ran, plus a manual check for anything involving a real AI model or a real website.
 - Nothing will be called complete if it depends on a missing key, and the report will say exactly what is untested.
+
+## 7. Progress log (updated at the end of Phase 9)
+
+| Phase | Status | Notes |
+|---|---|---|
+| 1 Audit | Done | This document. |
+| 2 AI recruiter | Done, verified live | Server-side AI with cache, daily limit, grounded quotes. |
+| 3 Matching and ATS | Done, verified live | Shared CV model, keyword plan, match breakdown, original-CV compare. |
+| 4 Optimiser 2.0 | Done, verified live | First impression, snapshots, AI wording, scorecard from AI review. |
+| 5 Application assistant | Done, mostly verified | Job-link reader and guided application. Not seen live: LinkedIn refusal, recording a real submission. |
+| 6 Mock interviews | Done, verified live | Six criteria, grounded example answers. Summary screen not seen live. |
+| 7 Conversion analytics | Merged | Analytics screen and new Applications fields not confirmed with screenshots. |
+| 8 Career plan | Done, verified live | Skill gaps, 10 checked free resources, goals, optional AI 4-week plan. |
+| 9 Polish and checks | In progress | Settings page, tidier menu, deployment checklist (`docs/DEPLOYMENT_CHECKLIST.md`). |
+
+Known limits: no browser end-to-end test (needs a separate test Supabase project); mock-interview questions use the built-in skill list, so jobs with unusual skills get few skill questions; the plan AI can mention tools by name that are not on the checked resource list.
