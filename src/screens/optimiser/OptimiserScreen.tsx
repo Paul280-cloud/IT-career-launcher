@@ -13,6 +13,8 @@ import { getStoredReview, type Review } from "../../lib/aiReview";
 import { computeFitScore } from "../../lib/fitScore";
 import { planKeywords, type KeywordAdvice } from "../../lib/keywordPlan";
 import { buildFirstImpression } from "../../lib/firstImpression";
+import { applyReviewToScorecard } from "../../lib/optimiserReview";
+import { WordingSuggestions } from "../../components/WordingSuggestions";
 import { compareSnapshots, listRuns, saveRun, snapshotOf, type OptimiserRun } from "../../lib/optimiserRuns";
 
 function tone(score: number | null): string {
@@ -91,12 +93,19 @@ export function OptimiserScreen() {
 
   const result = useMemo(() => {
     if (!job || !bundle) return null;
-    return optimise({
+    const base = optimise({
       bundle,
       job: { id: job.id, title: job.title, companyName: job.company_name, text: job.raw_description },
       cv: cv ? { jobId: cv.job_id, content: cv.cv_content, coverLetter: cv.cover_letter_content } : null,
     });
-  }, [job, bundle, cv]);
+    return { ...base, scorecard: applyReviewToScorecard(base.scorecard, storedReview) };
+  }, [job, bundle, cv, storedReview]);
+
+  async function refreshProfile() {
+    if (!user) return;
+    const fresh = await getProfile(user.id);
+    if (fresh) setBundle((b) => (b ? { ...b, profile: fresh } : b));
+  }
 
   const [runs, setRuns] = useState<OptimiserRun[]>([]);
   const [busyAction, setBusyAction] = useState<"save" | "regen" | null>(null);
@@ -303,6 +312,16 @@ export function OptimiserScreen() {
                   Only add a skill to your profile once it's true. We never suggest claiming something you haven't done.
                 </p>
               </section>
+
+              {user && job && bundle && (
+                <WordingSuggestions
+                  jobId={job.id}
+                  jobText={job.raw_description}
+                  userId={user.id}
+                  profile={bundle.profile}
+                  onProfileChanged={refreshProfile}
+                />
+              )}
 
               <section className="rounded-lg border border-line bg-card p-5">
                 <h2 className="font-semibold text-on-surface">Improve and compare</h2>
