@@ -94,6 +94,24 @@ export async function requestRecruiterReview(input: {
   return data.review ? { ...data, review: withDefaults(data.review) } : data;
 }
 
+// The newest saved review for each of the user's jobs, in one query (no AI calls).
+export async function listStoredReviews(profileId: string): Promise<Map<string, Review>> {
+  const { data, error } = await supabase
+    .from("ai_reviews")
+    .select("job_id, review, created_at")
+    .eq("profile_id", profileId)
+    .not("input_hash", "like", "rewrite:%")
+    .not("input_hash", "like", "interview:%")
+    .not("input_hash", "like", "plan:%")
+    .order("created_at", { ascending: false });
+  const out = new Map<string, Review>();
+  if (error || !data) return out;
+  for (const row of data as Array<{ job_id: string; review: unknown }>) {
+    if (!out.has(row.job_id) && isReview(row.review)) out.set(row.job_id, withDefaults(row.review));
+  }
+  return out;
+}
+
 // The most recent saved review for a job, so it shows without another (paid) call.
 export async function getStoredReview(jobId: string): Promise<{ review: Review; createdAt: string } | null> {
   const { data, error } = await supabase
@@ -102,6 +120,7 @@ export async function getStoredReview(jobId: string): Promise<{ review: Review; 
     .eq("job_id", jobId)
     .not("input_hash", "like", "rewrite:%")
     .not("input_hash", "like", "interview:%")
+    .not("input_hash", "like", "plan:%")
     .order("created_at", { ascending: false })
     .limit(1);
   if (error || !data || data.length === 0) return null;
