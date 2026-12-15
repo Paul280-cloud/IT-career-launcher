@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: "/cvs", label: "My CVs" },
   { to: "/applications", label: "Applications" },
   { to: "/analytics", label: "Analytics" },
+  { to: "/career", label: "Career plan" },
   { to: "/interview-prep", label: "Interview Prep" },
   { to: "/profile", label: "Profile" },
   { to: "/settings", label: "Settings" },
