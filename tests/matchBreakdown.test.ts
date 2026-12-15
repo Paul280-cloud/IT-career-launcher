@@ -66,3 +66,22 @@ describe("computeMatchBreakdown", () => {
     expect(r.missingQualifications[0].status).toBe("missing");
   });
 });
+
+import { applyReviewToScorecard } from "../src/lib/optimiserReview";
+
+describe("applyReviewToScorecard", () => {
+  const card = [
+    { name: "Overall job match", score: null, explanation: "old" },
+    { name: "Technical skill alignment", score: null, explanation: "old" },
+    { name: "CV quality", score: 80, explanation: "keep" },
+  ];
+  it("fills the two match scores from the AI review and leaves the rest alone", () => {
+    const out = applyReviewToScorecard(card, review());
+    expect(out[0].score).toBe(63);
+    expect(out[1].score).toBe(63);
+    expect(out[2]).toEqual(card[2]);
+  });
+  it("returns the scorecard unchanged without a review", () => {
+    expect(applyReviewToScorecard(card, null)).toBe(card);
+  });
+});
