@@ -6,13 +6,13 @@ import { AppLayout } from "./components/AppLayout";
 import { WelcomeScreen } from "./screens/welcome/WelcomeScreen";
 import { LogInScreen } from "./screens/auth/LogInScreen";
 import { SignUpScreen } from "./screens/auth/SignUpScreen";
-import { PlaceholderScreen } from "./screens/placeholders/PlaceholderScreen";
 
 const OptimiserScreen = lazy(() => import("./screens/optimiser/OptimiserScreen").then((m) => ({ default: m.OptimiserScreen })));
 const AnswersScreen = lazy(() => import("./screens/applications/AnswersScreen").then((m) => ({ default: m.AnswersScreen })));
 const InterviewPrepScreen = lazy(() => import("./screens/interview/InterviewPrepScreen").then((m) => ({ default: m.InterviewPrepScreen })));
 const ProfileScreen = lazy(() => import("./screens/profile/ProfileScreen").then((m) => ({ default: m.ProfileScreen })));
 const MockInterviewScreen = lazy(() => import("./screens/interview/MockInterviewScreen").then((m) => ({ default: m.MockInterviewScreen })));
+const SettingsScreen = lazy(() => import("./screens/settings/SettingsScreen").then((m) => ({ default: m.SettingsScreen })));
 const CareerScreen = lazy(() => import("./screens/career/CareerScreen").then((m) => ({ default: m.CareerScreen })));
 const AnalyticsScreen = lazy(() => import("./screens/analytics/AnalyticsScreen").then((m) => ({ default: m.AnalyticsScreen })));
 const ApplyScreen = lazy(() => import("./screens/applications/ApplyScreen").then((m) => ({ default: m.ApplyScreen })));
@@ -81,17 +81,7 @@ export default function App() {
             </AuthedScreen>
           }
         />
-        <Route
-          path="/analyse"
-          element={
-            <AuthedScreen>
-              <PlaceholderScreen
-                title="Analyse Job"
-                note="Pick a job from Find IT Jobs to see its full breakdown."
-              />
-            </AuthedScreen>
-          }
-        />
+        <Route path="/analyse" element={<Navigate to="/jobs" replace />} />
         <Route
           path="/cvs"
           element={
@@ -176,10 +166,7 @@ export default function App() {
           path="/settings"
           element={
             <AuthedScreen>
-              <PlaceholderScreen
-                title="Settings"
-                note="Account and application preferences will live here."
-              />
+              <SettingsScreen />
             </AuthedScreen>
           }
         />

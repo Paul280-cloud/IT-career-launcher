@@ -6,7 +6,6 @@ import { ThemeToggle } from "./ThemeToggle";
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/jobs", label: "Find IT Jobs" },
-  { to: "/analyse", label: "Analyse Job" },
   { to: "/cvs", label: "My CVs" },
   { to: "/applications", label: "Applications" },
   { to: "/analytics", label: "Analytics" },
