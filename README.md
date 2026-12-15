@@ -1,12 +1,33 @@
 # IT Career Launcher
 
-Helps SA IT students, grads, and entry-level professionals apply for jobs with a plan: verify
-the employer, see an honest fit score, get a tailored CV and cover letter from a truthful
-master profile, and track every application — nothing is ever submitted without explicit
-confirmation.
+**Your IT career journey, from job search to interview preparation.**
 
-See [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md) for the full 8-phase roadmap and current
-status.
+IT Career Launcher is a career development platform built for South African IT students,
+graduates and early-career professionals. It helps users evaluate job opportunities, create
+tailored CVs and cover letters, prepare applications, practise interviews, track employer
+responses and close skill gaps.
+
+The platform uses AI to give guidance based on information users have actually supplied. It
+does not fabricate qualifications, experience, achievements or job opportunities.
+
+**Core promise:** prepare better applications, make informed career decisions and build skills
+that employers request.
+
+**Product principles:** accuracy, transparency, privacy, user control and measurable progress.
+
+## What it does
+
+- **Evaluate jobs:** legitimacy check, AI recruiter review, match breakdown and keyword advice.
+- **Build CVs:** a truthful master profile, tailored CVs and cover letters, PDF and Word export, Optimiser with version comparison.
+- **Apply:** job-link reader, guided application with explicit approval. It never submits for you.
+- **Practise:** interview prep and a mock interview scored on six criteria.
+- **Track:** applications, first replies, and interview-invitation analytics with small-sample warnings.
+- **Grow:** a career plan that ranks missing skills across saved jobs, links checked free resources, and tracks your goals.
+
+Scores are guides, not predictions of an interview or a job.
+
+See [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md), [`docs/UPGRADE_AUDIT.md`](docs/UPGRADE_AUDIT.md)
+and [`docs/DEPLOYMENT_CHECKLIST.md`](docs/DEPLOYMENT_CHECKLIST.md).
 
 ## Stack
 
@@ -23,10 +44,10 @@ npm run dev
 
 ## Database
 
-Apply the migration in `supabase/migrations/` to your Supabase project (via the SQL editor
-or the Supabase CLI) before signing up — it creates the `profiles` table and its related
-child tables (education, work experience, skills, certifications, projects), all protected
-by row-level security so each user only ever sees their own data.
+Apply every migration in `supabase/migrations/`, in date order, to your Supabase project (via the SQL editor
+or the Supabase CLI) before signing up. The tables are all protected by row-level security so each user only
+sees their own data. Deploy the Edge Functions in `supabase/functions/` with
+`supabase functions deploy <name>`; the AI key is set only as a Supabase secret, never in the repo.
 
 ## Scripts
 
@@ -35,4 +56,4 @@ by row-level security so each user only ever sees their own data.
 - `npm run lint` — ESLint
 - `npm run typecheck` — TypeScript project check
 - `npm run test` — Vitest
-- `npm run check` — typecheck + lint + test
+- `npm run check` — lint + typecheck + test + build
