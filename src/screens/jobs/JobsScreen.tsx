@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
 import { createJobWithLegitimacyCheck, listJobs, type Job } from "../../lib/jobs";
+import { importJobFromUrl, JobImportError } from "../../lib/jobImport";
+import { extractApplicationDetails, looksLikeApplicationForm } from "../../lib/jobDetails";
 import { LegitimacyBadge } from "../../components/LegitimacyBadge";
 import { errorMessage } from "../../lib/errors";
 
@@ -25,6 +27,36 @@ export function JobsScreen() {
       .catch((err) => setError(errorMessage(err, "Couldn't load your jobs.")))
       .finally(() => setLoading(false));
   }, [user]);
+
+  const [reading, setReading] = useState(false);
+  const [readNote, setReadNote] = useState<string | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
+
+  async function readLink() {
+    setReading(true);
+    setReadNote(null);
+    setReadError(null);
+    try {
+      const page = await importJobFromUrl(sourceUrl);
+      if (!title.trim()) setTitle(page.title.slice(0, 200));
+      if (!companyName.trim() && page.company) setCompanyName(page.company.slice(0, 120));
+      const replaced = !rawDescription.trim();
+      if (replaced) setRawDescription(page.description);
+      const d = extractApplicationDetails(page.description);
+      const bits = [
+        looksLikeApplicationForm(page.description) && "Warning: this looks like the application form, not the job description. Open the job's main page and use that link, or paste the job text instead.",
+        replaced ? "Job text filled in below. Please read it and correct anything wrong before saving." : "Your pasted text was kept; the page's text was not added.",
+        page.location && `Location: ${page.location}.`,
+        (page.closing || d.closingDate) && `Closing date: ${page.closing || d.closingDate}.`,
+        d.documents.length > 0 && `Documents the posting mentions: ${d.documents.map((x) => x.name).join(", ")}.`,
+      ].filter(Boolean);
+      setReadNote(bits.join(" "));
+    } catch (err) {
+      setReadError(err instanceof JobImportError ? err.message : "Couldn't read that link. Paste the job text instead.");
+    } finally {
+      setReading(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -106,6 +138,21 @@ export function JobsScreen() {
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
               />
+              <span className="mt-2 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={readLink}
+                  disabled={reading || !sourceUrl.trim()}
+                  className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-container disabled:opacity-60"
+                >
+                  {reading ? "Reading the page…" : "Read this link"}
+                </button>
+                <span className="text-xs text-on-surface-variant">
+                  Reads one public page you point to. It never signs in or gets past blocks. If it can't, paste the text below.
+                </span>
+              </span>
+              {readNote && <span role="status" className="mt-2 block text-sm text-on-surface">{readNote}</span>}
+              {readError && <span role="alert" className="mt-2 block text-sm text-danger">{readError}</span>}
             </label>
             <label className="block text-sm md:col-span-2">
               <span className="font-medium text-on-surface">Job description (paste the full text)</span>
