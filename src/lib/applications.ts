@@ -32,6 +32,8 @@ export type Application = {
   reference_number: string | null;
   notes: string | null;
   reached_interview: boolean;
+  checklist: Record<string, unknown>;
+  approved_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -49,7 +51,7 @@ export type ApplicationEvent = {
 };
 
 export type ApplicationPatch = Partial<
-  Pick<Application, "status" | "applied_at" | "interview_at" | "reference_number" | "notes" | "cv_id">
+  Pick<Application, "status" | "applied_at" | "interview_at" | "reference_number" | "notes" | "cv_id" | "checklist" | "approved_at">
 >;
 
 const INTERVIEW_STATUSES: ApplicationStatus[] = ["interviewing", "offer"];
