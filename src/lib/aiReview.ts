@@ -101,6 +101,7 @@ export async function getStoredReview(jobId: string): Promise<{ review: Review; 
     .select("review, created_at")
     .eq("job_id", jobId)
     .not("input_hash", "like", "rewrite:%")
+    .not("input_hash", "like", "interview:%")
     .order("created_at", { ascending: false })
     .limit(1);
   if (error || !data || data.length === 0) return null;

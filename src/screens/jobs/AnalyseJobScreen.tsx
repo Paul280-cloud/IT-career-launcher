@@ -329,6 +329,9 @@ export function AnalyseJobScreen() {
           </Link>{" "}·{" "}
           <Link to={`/apply?job=${job.id}`} className="font-medium text-primary hover:underline">
             Guided application
+          </Link>{" "}·{" "}
+          <Link to={`/mock-interview?job=${job.id}`} className="font-medium text-primary hover:underline">
+            Mock interview
           </Link>
         </p>
       </div>

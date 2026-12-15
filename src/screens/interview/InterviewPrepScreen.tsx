@@ -55,6 +55,9 @@ export function InterviewPrepScreen() {
           Likely questions for a saved job, based on its skills. Answers are yours to write: we only
           point to real things on your profile and never invent experience.
         </p>
+        <Link to={jobId ? `/mock-interview?job=${jobId}` : "/mock-interview"} className="mt-2 inline-block rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-dark">
+          Practise as a mock interview
+        </Link>
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {jobs.length === 0 ? (
