@@ -13,6 +13,7 @@ const AnswersScreen = lazy(() => import("./screens/applications/AnswersScreen").
 const InterviewPrepScreen = lazy(() => import("./screens/interview/InterviewPrepScreen").then((m) => ({ default: m.InterviewPrepScreen })));
 const ProfileScreen = lazy(() => import("./screens/profile/ProfileScreen").then((m) => ({ default: m.ProfileScreen })));
 const MockInterviewScreen = lazy(() => import("./screens/interview/MockInterviewScreen").then((m) => ({ default: m.MockInterviewScreen })));
+const AnalyticsScreen = lazy(() => import("./screens/analytics/AnalyticsScreen").then((m) => ({ default: m.AnalyticsScreen })));
 const ApplyScreen = lazy(() => import("./screens/applications/ApplyScreen").then((m) => ({ default: m.ApplyScreen })));
 const ImportCvScreen = lazy(() => import("./screens/profile/ImportCvScreen").then((m) => ({ default: m.ImportCvScreen })));
 const DashboardScreen = lazy(() => import("./screens/dashboard/DashboardScreen").then((m) => ({ default: m.DashboardScreen })));
@@ -127,6 +128,14 @@ export default function App() {
           element={
             <AuthedScreen>
               <MockInterviewScreen />
+            </AuthedScreen>
+          }
+        />
+        <Route
+          path="/analytics"
+          element={
+            <AuthedScreen>
+              <AnalyticsScreen />
             </AuthedScreen>
           }
         />

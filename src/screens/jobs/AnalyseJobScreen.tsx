@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { calculateFitScore, deleteJob, getJob, recheckLegitimacy, type Job } from "../../lib/jobs";
+import { calculateFitScore, deleteJob, getJob, recheckLegitimacy, updateJobCategory, type Job } from "../../lib/jobs";
+import { detectCategory, JOB_CATEGORIES } from "../../lib/jobCategory";
 import { generateAndSaveCv } from "../../lib/cvs";
 import {
   getApplicationForJob,
@@ -303,6 +304,27 @@ export function AnalyseJobScreen() {
       </div>
 
       {user && <AiReviewCard jobId={job.id} jobText={job.raw_description} userId={user.id} />}
+
+      <div className="rounded-lg border border-line bg-card p-5">
+        <label htmlFor="job-category" className="block text-sm font-medium text-on-surface">Job category (used in your analytics)</label>
+        <select
+          id="job-category"
+          className="input mt-1 max-w-sm"
+          value={job.category ?? ""}
+          onChange={async (e) => {
+            const value = e.target.value || null;
+            try {
+              await updateJobCategory(job.id, value);
+              setJob({ ...job, category: value });
+            } catch (err) {
+              setCvError(errorMessage(err, "Couldn't save the category."));
+            }
+          }}
+        >
+          <option value="">Automatic: {detectCategory(job.title, job.raw_description)}</option>
+          {JOB_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </div>
 
       <div className="rounded-lg border border-line bg-card p-5">
         <div className="flex items-center justify-between">

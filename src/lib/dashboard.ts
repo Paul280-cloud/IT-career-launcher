@@ -54,7 +54,7 @@ export function computeCompleteness(input: {
 export function computeDashboardStats(input: {
   jobs: Job[];
   cvs: TailoredCvWithJob[];
-  applications?: Array<{ status: ApplicationStatus; reached_interview: boolean }>;
+  applications?: Array<{ status: ApplicationStatus; reached_interview: boolean; applied_at?: string | null }>;
   completeness: { percent: number; items: ChecklistItem[] };
 }): DashboardStats {
   const legitimacy = { green: 0, amber: 0, red: 0, unchecked: 0 };
