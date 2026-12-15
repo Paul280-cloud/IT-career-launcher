@@ -12,6 +12,7 @@ import {
   type ApplicationEvent,
   type ApplicationStatus,
   type ApplicationWithJob,
+  type ResponseOutcome,
 } from "../../lib/applications";
 import { errorMessage } from "../../lib/errors";
 
@@ -31,6 +32,8 @@ function ApplicationCard({
   const [reference, setReference] = useState(app.reference_number ?? "");
   const [appliedAt, setAppliedAt] = useState(app.applied_at ?? "");
   const [interviewAt, setInterviewAt] = useState(app.interview_at ?? "");
+  const [firstReply, setFirstReply] = useState(app.first_response_at ?? "");
+  const [outcome, setOutcome] = useState(app.response_outcome ?? "");
   const [events, setEvents] = useState<ApplicationEvent[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,6 +128,22 @@ function ApplicationCard({
               <input className="input mt-1" value={reference} onChange={(e) => setReference(e.target.value)} />
             </label>
           </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            <label className="block text-sm">
+              <span className="font-medium text-on-surface">Date of first reply</span>
+              <input type="date" className="input mt-1" value={firstReply} onChange={(e) => setFirstReply(e.target.value)} />
+            </label>
+            <label className="block text-sm">
+              <span className="font-medium text-on-surface">What the first reply was</span>
+              <select className="input mt-1" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
+                <option value="">No reply recorded</option>
+                <option value="interview">Interview invitation</option>
+                <option value="offer">Offer</option>
+                <option value="rejected">Rejection</option>
+                <option value="no_reply">No reply after waiting</option>
+              </select>
+            </label>
+          </div>
           <label className="block text-sm">
             <span className="font-medium text-on-surface">Notes (what they said, what to improve)</span>
             <textarea className="input mt-1" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -137,6 +156,8 @@ function ApplicationCard({
                 apply({
                   applied_at: appliedAt,
                   interview_at: interviewAt,
+                  first_response_at: firstReply,
+                  response_outcome: outcome === "" ? null : (outcome as ResponseOutcome),
                   reference_number: reference,
                   notes,
                 })

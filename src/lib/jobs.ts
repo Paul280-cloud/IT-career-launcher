@@ -18,6 +18,7 @@ export type Job = {
   fit_score_missing_skills: string[];
   fit_score_notes: string[];
   fit_score_checked_at: string | null;
+  category: string | null;
   created_at: string;
 };
 
@@ -35,6 +36,12 @@ export async function getJob(jobId: string): Promise<Job | null> {
   const { data, error } = await supabase.from("jobs").select("*").eq("id", jobId).maybeSingle();
   if (error) throw error;
   return data as Job | null;
+}
+
+// Saves the user's own category for a job, or clears it (null) to go back to the automatic guess.
+export async function updateJobCategory(jobId: string, category: string | null): Promise<void> {
+  const { error } = await supabase.from("jobs").update({ category }).eq("id", jobId);
+  if (error) throw error;
 }
 
 export async function deleteJob(jobId: string): Promise<void> {
