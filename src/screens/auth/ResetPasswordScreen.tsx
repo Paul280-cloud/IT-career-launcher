@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MIN_PASSWORD_LENGTH, updatePassword } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
+import { PasswordInput } from "../../components/PasswordInput";
 
 // The reset link signs the person in briefly (Supabase reads the link when the page loads).
 // If no session appears, the link was invalid or has expired.
@@ -66,11 +67,11 @@ export function ResetPasswordScreen() {
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
             <div>
               <label className="block text-sm font-medium text-on-surface" htmlFor="new-password">New password</label>
-              <input id="new-password" type="password" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="input mt-1" />
+              <PasswordInput id="new-password" value={password} onChange={setPassword} autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} />
             </div>
             <div>
               <label className="block text-sm font-medium text-on-surface" htmlFor="confirm-password">Confirm new password</label>
-              <input id="confirm-password" type="password" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="input mt-1" />
+              <PasswordInput id="confirm-password" value={confirm} onChange={setConfirm} autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} />
             </div>
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
             <button

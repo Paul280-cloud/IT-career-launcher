@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { signIn } from "../../lib/auth";
+import { PasswordInput } from "../../components/PasswordInput";
 
 export function LogInScreen() {
   const [email, setEmail] = useState("");
@@ -45,14 +46,7 @@ export function LogInScreen() {
             <label className="block text-sm font-medium text-on-surface" htmlFor="password">
               Password
             </label>
-            <input
-              id="password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="input mt-1"
-            />
+            <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="current-password" />
           </div>
           <p className="text-right text-sm">
             <Link to="/forgot-password" className="font-medium text-primary">
