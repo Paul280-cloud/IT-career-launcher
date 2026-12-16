@@ -6,6 +6,8 @@ import { AppLayout } from "./components/AppLayout";
 import { WelcomeScreen } from "./screens/welcome/WelcomeScreen";
 import { LogInScreen } from "./screens/auth/LogInScreen";
 import { SignUpScreen } from "./screens/auth/SignUpScreen";
+import { ForgotPasswordScreen } from "./screens/auth/ForgotPasswordScreen";
+import { ResetPasswordScreen } from "./screens/auth/ResetPasswordScreen";
 
 const OptimiserScreen = lazy(() => import("./screens/optimiser/OptimiserScreen").then((m) => ({ default: m.OptimiserScreen })));
 const AnswersScreen = lazy(() => import("./screens/applications/AnswersScreen").then((m) => ({ default: m.AnswersScreen })));
@@ -40,6 +42,8 @@ export default function App() {
         <Route path="/" element={<WelcomeScreen />} />
         <Route path="/login" element={<LogInScreen />} />
         <Route path="/signup" element={<SignUpScreen />} />
+        <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
+        <Route path="/reset-password" element={<ResetPasswordScreen />} />
 
         <Route
           path="/dashboard"

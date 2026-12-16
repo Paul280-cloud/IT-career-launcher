@@ -54,6 +54,11 @@ export function LogInScreen() {
               className="input mt-1"
             />
           </div>
+          <p className="text-right text-sm">
+            <Link to="/forgot-password" className="font-medium text-primary">
+              Forgot password?
+            </Link>
+          </p>
           {error && <p className="text-sm text-danger">{error}</p>}
           <button
             type="submit"
