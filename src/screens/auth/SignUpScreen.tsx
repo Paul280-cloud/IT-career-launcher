@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { signUp } from "../../lib/auth";
+import { PasswordInput } from "../../components/PasswordInput";
 
 export function SignUpScreen() {
   const [fullName, setFullName] = useState("");
@@ -66,15 +67,7 @@ export function SignUpScreen() {
             <label className="block text-sm font-medium text-on-surface" htmlFor="password">
               Password
             </label>
-            <input
-              id="password"
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="input mt-1"
-            />
+            <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="new-password" minLength={6} />
           </div>
           {error && <p className="text-sm text-danger">{error}</p>}
           {notice && (
